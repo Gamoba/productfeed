@@ -37,7 +37,8 @@ export type NavLink = {
 }
 
 // A mark beside a menu item: what is wrong, missing or waiting on that page,
-// so the menu says where to go. It replaces the count on the top bar's bell.
+// so the menu says where to go. The app has no notification bell (removed
+// 30 Nov. 2026): the menu is the one place to look.
 //   error  red: broken or missing (errors in the feed, a failing sync, a
 //          required field without a mapping, critical problems in Monitoring)
 //   todo   blue: waits for you (saved changes not in the feed yet, requests

@@ -9,7 +9,7 @@ import { Popover } from './Popover'
 import { accountNav, shopNav, feedPageLabel, flagEmoji, isActive, samePageOnFeed, SHOP_PLACEHOLDER_PAGES, type NavLink } from './nav'
 import { isLockedLink, navFor, NavFlags } from './Sidebar'
 import { UserMenu } from './UserMenu'
-import { AttentionButton, FeedStatusPill, SearchButton } from './TopTools'
+import { FeedStatusPill, SearchButton } from './TopTools'
 import { ChannelIcon } from '../ChannelIcon'
 import { channelOf } from '@/lib/channels'
 import type { Shell } from './useShell'
@@ -25,13 +25,8 @@ export function TopBar({ shell, pathname }: { shell: Shell; pathname: string }) 
 
       <div className="shell-top-tools">
         <FeedStatusPill shell={shell} />
-        {/* Search and alerts lead into shops and feeds: hidden while locked. */}
-        {!shell.data?.blocked && (
-          <>
-            <SearchButton shell={shell} />
-            <AttentionButton shell={shell} />
-          </>
-        )}
+        {/* Search leads into shops and feeds: hidden while locked. */}
+        {!shell.data?.blocked && <SearchButton shell={shell} />}
         <span className="shell-mobile-only">
           <UserMenu shell={shell} variant="avatar" />
         </span>

@@ -36,7 +36,7 @@ export type ShellData = {
     projectId: string
     channel: ChannelId
     country: string | null
-    /** For the top bar's status pill and the "Needs attention" list. */
+    /** For the top bar's status pill and the menu's flags. */
     status: FeedStatus
     errors: number
     staleDays: number | null
@@ -50,10 +50,8 @@ export type ShellData = {
     missingRequired: number
   }[]
   attention: {
-    /** Changes from assistants waiting for approval, per shop. */
+    /** Changes from assistants waiting for approval, per shop (flagged beside API / MCP). */
     pendingChanges: { projectId: string; count: number }[]
-    /** Automatic runs that failed in the last 7 days (newest first). */
-    failures: { feedId: string | null; projectId: string | null; feedLabel: string | null; action: string; message: string | null; at: string }[]
   }
   /** The current account has no usable plan: every page but Billing redirects there (lib/entitlements). */
   blocked: boolean
@@ -306,29 +304,16 @@ function feedState(
   return { status, errors, staleDays }
 }
 
-// Best effort: either table may be missing on an older database, and the shell
+// Best effort: the table may be missing on an older database, and the shell
 // must load regardless.
 async function loadAttention(
   db: ReturnType<typeof adminDb>,
   accountIds: string[],
   projectIds: string[]
 ): Promise<ShellData['attention']> {
-  const out: ShellData['attention'] = { pendingChanges: [], failures: [] }
-  if (!accountIds.length) return out
-  const since = new Date(Date.now() - 7 * 86_400_000).toISOString()
-  const [pending, failed] = await Promise.all([
-    projectIds.length
-      ? db.from('mcp_changes').select('project_id').eq('status', 'pending').in('project_id', projectIds).limit(500)
-      : Promise.resolve({ data: [], error: null }),
-    db
-      .from('activity_log')
-      .select('feed_id, project_id, feed_label, action, after, created_at')
-      .in('account_id', accountIds)
-      .is('user_id', null)
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(20),
-  ])
+  const out: ShellData['attention'] = { pendingChanges: [] }
+  if (!accountIds.length || !projectIds.length) return out
+  const pending = await db.from('mcp_changes').select('project_id').eq('status', 'pending').in('project_id', projectIds).limit(500)
   if (!pending.error) {
     const n = new Map<string, number>()
     for (const r of (pending.data ?? []) as { project_id: string | null }[]) {
@@ -336,15 +321,6 @@ async function loadAttention(
     }
     out.pendingChanges = [...n].map(([projectId, count]) => ({ projectId, count }))
   }
-  if (!failed.error) {
-    out.failures = ((failed.data ?? []) as { feed_id: string | null; project_id: string | null; feed_label: string | null; action: string; after: string | null; created_at: string }[]).map((r) => ({
-      feedId: r.feed_id,
-      projectId: r.project_id,
-      feedLabel: r.feed_label,
-      action: r.action,
-      message: r.after,
-      at: r.created_at,
-    }))
-  }
   return out
 }
+

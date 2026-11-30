@@ -59,7 +59,7 @@ Agency (account/login, several users)
 
 **Global chrome**
 - Breadcrumbs: `Gamoba › Shop › Page` at shop level, and `Shop › [🇩🇪 Google Shopping pill] › Page` at feed level.
-- Top right: a feed status pill ("Feed kører", feed level only), plus search and notifications ("Needs attention"). The bell has no count.
+- Top right: a feed status pill ("Feed kører", feed level only), plus search. There is no notification bell (removed 30 Nov. 2026): what needs a decision is flagged in the menu, below.
 - **Flags in the menu** (decided 30 Nov. 2026): what needs a decision is flagged beside the page where it is dealt with, not on the bell. Red = an error or something missing (feed errors on Overview, unmapped required fields on Mapping, critical problems on Monitoring, a failing sync on Settings). Light blue = waits for you: saved changes that aren't in the generated feed yet (the refresh icon beside Mapping, Include / exclude, AI Titles, Labels or Settings and beside Overview, where "Generate feed" is; at shop level beside Feeds), and changes or access requests to approve. "Not in the feed yet" is read from the Activity log: a change logged after the feed's `generated_at` (`lib/unpublishedChanges.ts`).
 - **User menu:** the avatar must be clickable and open a user/account menu, like Supabase's.
 - Below 820px the sidebar collapses to a top pill nav.
@@ -155,7 +155,7 @@ The `feedflow-design` skill (`.claude/skills/feedflow-design/`) is the authorita
 
 ## 7a. Status (Nov. 2026)
 
-**Built:** the app shell (sidebar per level, breadcrumbs with the feed switcher, the "Feed running" status pill, search on ⌘K / Ctrl+K and "Needs attention"), the Agency → Shop → Feed hierarchy, all feed pages from §4, the step footer on the five setup pages, the Mapping Live preview with "One field" and "One product", Master fields (shop level, used from Mapping and by Claude), agency Monitoring (feed quality per customer, critical errors, badge in the sidebar), flag emoji (with a font fallback on Windows) and the phone-width layout.
+**Built:** the app shell (sidebar per level, breadcrumbs with the feed switcher, the "Feed running" status pill, search on ⌘K / Ctrl+K; the "Needs attention" bell was removed 30 Nov. 2026 in favour of flags in the menu), the Agency → Shop → Feed hierarchy, all feed pages from §4, the step footer on the five setup pages, the Mapping Live preview with "One field" and "One product", Master fields (shop level, used from Mapping and by Claude), agency Monitoring (feed quality per customer, critical errors, badge in the sidebar), flag emoji (with a font fallback on Windows) and the phone-width layout.
 
 **Skipped for now:** the campaign filter in Settings and the Plan column on the agency dashboard (see §7).
 

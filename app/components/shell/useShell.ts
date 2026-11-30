@@ -19,7 +19,7 @@ export type Shell = {
 // Fetched once and kept: refetching it on every click cost ~0.5 s of server
 // work per navigation. It is refreshed when
 //   - it is older than SHELL_MAX_AGE_MS (on navigation or when the tab regains
-//     focus), so statuses and the "Needs attention" list stay current;
+//     focus), so statuses and the menu's flags stay current;
 //   - the page is for a shop or feed it doesn't know yet (just created);
 //   - something calls refreshShell() after changing what it shows (renaming or
 //     deleting a shop or feed, a feed's market, a decided Claude change).

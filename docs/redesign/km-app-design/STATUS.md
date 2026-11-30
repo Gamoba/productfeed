@@ -28,7 +28,7 @@ Appen skal ligne kompara.io. Samme sider og elementer som før, men farver, skri
 - På butiksniveau er de fire punkter under **Account** (Company settings, Billing, Manage access, Notifications) kun pladsholdere (`PlaceholderPage`). De står i menuen, men virker ikke endnu. Resten (Feeds, Master fields, General performance, Connections, Activity log, API / MCP) er rigtige sider.
 - Feed-niveauet er ens i canvas og app.
 
-**Åbent:** Kenneth vidste ikke, hvilken klokke der menes. Det er den runde knap øverst til højre ved siden af forstørrelsesglasset ("Needs attention"); den havde det røde tal før. Hans svar mangler på, om den skal blive (som liste uden tal) eller fjernes. Kenneth har sagt, at der ikke skal ændres noget i database eller stak, kun det han beder om. `km-app-design` og `stash@{0}` er ikke slettet (ikke spurgt endnu).
+**Klokken er fjernet** (Kenneth 30/11: "ja fjern den"). Knappen "Needs attention" øverst til højre er væk på desktop og mobil, og det samme er dens CSS og listen over fejlede automatiske kørsler i `/api/shell`, som kun klokken brugte. Ventende Claude-ændringer hentes stadig, da de står ud for API / MCP. Fejlede automatiske kørsler, der ikke er produktsyncs (fx hentning af Google Ads-tal), ses nu kun i Activity log. Committet og pushet 30/11 efter Kenneths ja. Kenneth har sagt, at der ikke skal ændres noget i database eller stak, kun det han beder om. `km-app-design` og `stash@{0}` er ikke slettet (ikke spurgt endnu).
 
 **Dev-serveren** (Kenneths, startet i VS Code 14.01) opfangede først ændringerne efter et par minutter; computeren havde ned til 0,3 GB fri hukommelse.
 

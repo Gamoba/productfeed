@@ -1,20 +1,17 @@
 'use client'
 
-// The top bar's right side: the feed's status pill (feed level), search
-// (⌘K / Ctrl+K: jump to a page, shop or feed) and "Needs attention" (what is
-// waiting or broken right now). All three read the shell data (/api/shell).
-// The bell carries no count: what needs a decision is flagged beside its page
-// in the menu (nav.ts NavFlag), so the number sits where it is dealt with.
+// The top bar's right side: the feed's status pill (feed level) and search
+// (⌘K / Ctrl+K: jump to a page, shop or feed). Both read the shell data
+// (/api/shell). There is no notification bell: what needs a decision is
+// flagged beside its page in the menu (nav.ts NavFlag), decided 30 Nov. 2026.
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, type IconName } from './icons'
-import { Popover } from './Popover'
 import { accountNav, feedNav, flagEmoji, shopNav, type NavEntry } from './nav'
 import { channelOf } from '@/lib/channels'
-import { formatWhen } from '@/lib/formatDa'
 import type { Shell } from './useShell'
 
 const TEXT = {
@@ -30,11 +27,6 @@ const TEXT = {
   groupPages: 'Pages',
   groupFeeds: 'Feeds',
   groupShops: 'Shops',
-  attention: 'Needs attention',
-  attentionEmpty: 'Nothing needs attention right now.',
-  pending: (n: number) => (n === 1 ? '1 change from Claude waits for approval' : `${n} changes from Claude wait for approval`),
-  feedErrors: (n: number) => (n === 1 ? '1 error in the feed' : `${n} errors in the feed`),
-  stale: (d: number) => `Products not synced for ${d} days`,
 }
 
 // ── Status pill ──────────────────────────────────────────────────────────────
@@ -193,64 +185,5 @@ function SearchDialog({ shell, onClose }: { shell: Shell; onClose: () => void })
       </div>
     </div>,
     document.body
-  )
-}
-
-// ── Needs attention ──────────────────────────────────────────────────────────
-
-type Item = { key: string; href: string; title: string; sub: string; at?: string }
-
-export function AttentionButton({ shell }: { shell: Shell }) {
-  const data = shell.data
-  const items = useMemo<Item[]>(() => {
-    if (!data) return []
-    const shopName = new Map(data.projects.map((p) => [p.id, p.name]))
-    const feedLabel = (f: (typeof data.feeds)[number]) =>
-      `${f.country ? flagEmoji(f.country) + ' ' : ''}${channelOf(f.channel).label} · ${shopName.get(f.projectId) ?? ''}`
-    const out: Item[] = []
-    for (const p of data.attention?.pendingChanges ?? []) {
-      out.push({ key: `c:${p.projectId}`, href: `/project/${p.projectId}/api`, title: TEXT.pending(p.count), sub: shopName.get(p.projectId) ?? '' })
-    }
-    for (const f of data.attention?.failures ?? []) {
-      const href = f.feedId ? `/feed/${f.feedId}` : f.projectId ? `/project/${f.projectId}/activity` : '/'
-      out.push({ key: `x:${f.at}:${f.feedId}`, href, title: f.action, sub: [f.feedLabel, f.message].filter(Boolean).join(' · '), at: f.at })
-    }
-    for (const f of data.feeds) {
-      if (f.status === 'errors') out.push({ key: `e:${f.id}`, href: `/feed/${f.id}`, title: TEXT.feedErrors(f.errors), sub: feedLabel(f) })
-      else if (f.status === 'stale') out.push({ key: `s:${f.id}`, href: `/feed/${f.id}/products`, title: TEXT.stale(f.staleDays ?? 0), sub: feedLabel(f) })
-    }
-    return out
-  }, [data])
-
-  return (
-    <Popover
-      label={`${TEXT.attention}${items.length ? ` (${items.length})` : ''}`}
-      align="right"
-      triggerClassName="shell-iconbtn shell-toolbtn"
-      className="shell-attention"
-      trigger={<Icon name="bell" size={16} />}
-    >
-      {(close) => (
-        <div className="shell-att">
-          <b className="shell-att-h">{TEXT.attention}</b>
-          {items.length === 0 ? (
-            <p className="shell-att-empty">{TEXT.attentionEmpty}</p>
-          ) : (
-            items.map((it) => (
-              <Link key={it.key} href={it.href} className="shell-att-item" onClick={close}>
-                <span className="shell-att-dot" aria-hidden="true" />
-                <span className="shell-grow">
-                  {it.title}
-                  <small>
-                    {it.sub}
-                    {it.at ? ` · ${formatWhen(it.at)}` : ''}
-                  </small>
-                </span>
-              </Link>
-            ))
-          )}
-        </div>
-      )}
-    </Popover>
   )
 }
