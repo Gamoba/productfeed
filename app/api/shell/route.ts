@@ -13,6 +13,8 @@ import { getMccReach } from '@/lib/mccAccess'
 import { errorResponse } from '@/lib/errors'
 import { channelOf, type ChannelId } from '@/lib/channels'
 import { staleSyncDays } from '@/lib/syncSchedule'
+import { REQUIRED_GOOGLE_FIELDS } from '@/lib/feedValidator'
+import { loadUnpublished, type Unpublished } from '@/lib/unpublishedChanges'
 
 // GET /api/shell — the small, cheap data set the app shell (sidebar, breadcrumbs,
 // switchers, user menu) needs on every page: who the user is, their accounts,
@@ -40,6 +42,12 @@ export type ShellData = {
     staleDays: number | null
     /** The last automatic product sync failed. */
     syncFailed?: boolean
+    /** When the XML channels fetch was last built; null = never. */
+    generatedAt: string | null
+    /** Saved changes the generated XML doesn't have yet, per menu area (lib/unpublishedChanges). */
+    unpublished: Unpublished
+    /** Required Google fields with no mapping (lib/feedValidator REQUIRED_GOOGLE_FIELDS). */
+    missingRequired: number
   }[]
   attention: {
     /** Changes from assistants waiting for approval, per shop. */
@@ -218,12 +226,14 @@ export async function GET(req: Request) {
         .filter((r) => wholeShop.has(r.project_id) || clientFeedIds.includes(r.id))
       // Small columns only: never xml_content. Cache and markets together.
       const ids = rows.map((r) => r.id)
-      const [{ data: caches }, settingsRes] = rows.length
+      const [{ data: caches }, settingsRes, { data: requiredRows }] = rows.length
         ? await Promise.all([
             db.from('feed_cache').select('feed_id, generated_at, validation_errors').in('feed_id', ids),
             db.from('shop_settings').select('feed_id, selected_country').in('feed_id', ids),
+            // Only the required fields: at most 8 rows per feed.
+            db.from('feed_mappings').select('feed_id, google_field').in('feed_id', ids).in('google_field', REQUIRED_GOOGLE_FIELDS).neq('mapping_type', ''),
           ])
-        : [{ data: [] }, { data: [], error: null }]
+        : [{ data: [] }, { data: [], error: null }, { data: [] }]
       const cache = new Map(
         ((caches ?? []) as { feed_id: string; generated_at: string | null; validation_errors: { type?: string }[] | null }[]).map((c) => [c.feed_id, c])
       )
@@ -237,6 +247,14 @@ export async function GET(req: Request) {
           country.set(s.feed_id, s.selected_country)
         }
       }
+      const mappedRequired = new Map<string, number>()
+      for (const m of (requiredRows ?? []) as { feed_id: string }[]) {
+        mappedRequired.set(m.feed_id, (mappedRequired.get(m.feed_id) ?? 0) + 1)
+      }
+      const unpublished = await loadUnpublished(
+        db,
+        rows.map((r) => ({ id: r.id, projectId: r.project_id, generatedAt: cache.get(r.id)?.generated_at ?? null }))
+      )
       feeds = rows.map((r) => ({
         id: r.id,
         name: r.name,
@@ -245,6 +263,9 @@ export async function GET(req: Request) {
         country: country.get(r.id) ?? null,
         ...feedState(cache.get(r.id), r.last_synced_at ?? null),
         syncFailed: r.last_auto_sync_status === 'error',
+        generatedAt: cache.get(r.id)?.generated_at ?? null,
+        unpublished: unpublished.get(r.id) ?? [],
+        missingRequired: Math.max(0, REQUIRED_GOOGLE_FIELDS.length - (mappedRequired.get(r.id) ?? 0)),
       }))
     }
 

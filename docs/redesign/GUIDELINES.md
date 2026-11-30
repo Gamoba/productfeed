@@ -15,7 +15,7 @@ The project's hard rules still apply. Shopify is read-only. Credentials are per 
 
 | Area | Decision |
 |---|---|
-| Overall | Implement the prototype's design (Design B, "Kobolt" palette) in the feed tool. The prototype has more elements than the tool has today. |
+| Overall | Implement the prototype's pages and elements in the feed tool, in the Kompara look (§5, replaced Design B + "Kobolt" on 27 Nov. 2026). The prototype has more elements than the tool has today. |
 | **CSS** (Comparison Shopping Service) | **Postponed.** It depends on a partner agreement that isn't in place. Ignore all CSS UI: the page, the CSS chips on Feeds, CSS merchants, CSS steps and CSS add-ons. |
 | **Master fields** | **Built (Nov. 2026).** Shop-level fields with logic, set up once under Shop › Master fields and used from Mapping (the type “Master field”, or `master:<key>` as a source) and in include/exclude rules. Table `master_fields` (migration 058); evaluated in `lib/mappingEval`. |
 | Agency level | Wanted. It is really just a login or account with several users (see §2). The name "Agency" is a placeholder. |
@@ -47,7 +47,7 @@ Agency (account/login, several users)
 - **Plan parameters** must be controllable somewhere, such as the number of users and the packages or plans. *How* is undecided, so build it so the limits can be configured, not hard-coded.
 - Monitoring, Connected companies and Partner levels exist in the prototype but weren't discussed. Treat them as later work.
 
-**Shop level** (sidebar: "← Alle kunder", Feeds, General performance, Værktøjer ▸, Konto ▸)
+**Shop level** (sidebar: "← Alle kunder", Feeds, General performance, Værktøjer ▸, Konto ▸). The Konto (Account) group is hidden until its pages are built (30 Nov. 2026): Company settings, Billing, Manage access and Notifications are placeholders today.
 - There is a shop switcher at the top of the sidebar for moving between shops.
 - **Feeds page:** one table with every feed, grouped by country or market. Each group row shows a flag, the country, the language, the product count in the shop, and **"+ Add new feed"**. A market with no feeds says "Ingen feeds i <land> endnu."
 - **Add new feed:** choose the **channel type** (Google Shopping, Meta Catalog, Daisycon or Microsoft Ads) and connect it to a market. If the shop uses Shopify Markets, its markets are listed here.
@@ -59,7 +59,8 @@ Agency (account/login, several users)
 
 **Global chrome**
 - Breadcrumbs: `Gamoba › Shop › Page` at shop level, and `Shop › [🇩🇪 Google Shopping pill] › Page` at feed level.
-- Top right: a feed status pill ("Feed kører", feed level only), plus search and notifications.
+- Top right: a feed status pill ("Feed kører", feed level only), plus search and notifications ("Needs attention"). The bell has no count.
+- **Flags in the menu** (decided 30 Nov. 2026): what needs a decision is flagged beside the page where it is dealt with, not on the bell. Red = an error or something missing (feed errors on Overview, unmapped required fields on Mapping, critical problems on Monitoring, a failing sync on Settings). Light blue = waits for you: saved changes that aren't in the generated feed yet (the refresh icon beside Mapping, Include / exclude, AI Titles, Labels or Settings and beside Overview, where "Generate feed" is; at shop level beside Feeds), and changes or access requests to approve. "Not in the feed yet" is read from the Activity log: a change logged after the feed's `generated_at` (`lib/unpublishedChanges.ts`).
 - **User menu:** the avatar must be clickable and open a user/account menu, like Supabase's.
 - Below 820px the sidebar collapses to a top pill nav.
 
@@ -117,57 +118,18 @@ Also on Mapping:
 
 ---
 
-## 5. Visual system (chosen: Design B + "Kobolt" palette)
+## 5. Visual system (chosen 27 Nov. 2026: the Kompara look)
 
-The `feedflow-design` skill (`.claude/skills/feedflow-design/`) has been rewritten for this design. It is the authoritative, detailed version of this section and comes with reference screenshots. Load it before any UI work.
+The app uses the same colours and type as kompara.io, so customers meet the product the website shows. This replaced Design B + "Kobolt" (beige canvas, black buttons, peach active states). The look was drawn and approved on the design canvas "Kompara app redesign" (https://claude.ai/artifact/TjVjtkGM8wvNRJJoJ1Unyt).
 
-**Typography**
-- `Outfit` (weights 300 to 600) everywhere, at a 14px base with line-height 1.45.
-- No monospace in the UI. JetBrains Mono is only for code or XML blocks and API tokens.
-- Headings use weight 500. The H1 is 24 to 30px. Big numbers are 28 to 34px at weight 400 with letter-spacing −0.02em.
-- Numbers use tabular figures and Danish formatting: `2.786`, `21.940 kr.`, `1,42`, `+8 %`.
+The `feedflow-design` skill (`.claude/skills/feedflow-design/`) is the authoritative, detailed version of this section. Load it before any UI work. The screenshots in its `references/` folder show the page layouts from the earlier design, not the colours.
 
-**Colour tokens**
-
-| Token | Value | Use |
-|---|---|---|
-| canvas | `#f2eee8` | page background, warm off-white |
-| canvas-line | `#ddd5c9` | |
-| card | `#ffffff` | |
-| card-2 | `#f5f2ec` | inner surfaces, hover, tracks |
-| line | `#e7e1d7` | |
-| text | `#101312` | |
-| muted | `#69716e` | |
-| **hi (Kobolt)** | `#2743d6` | highlight cards |
-| hi-fg / hi-muted / hi-2 | `#fff` / `#c5cdf8` / `#3c57e6` | |
-| **tint (peach)** | `#ffd9c4` on `#4a1f0a` | active nav item, selected bucket, soft emphasis, field icons |
-| dark | `#16181f` | primary buttons, pressed segments and chips |
-| accent-ink | `#2743d6` | links and focus ring |
-| good / good-bg | `#1f7a55` / `#d3eedd` | |
-| warn = bad / bg | `#b3261e` / `#f5d6d1` | **warnings are red everywhere** |
-
-**Shape and space**
-- Cards: 18px radius, 16px padding, a nearly flat shadow `0 1px 2px rgba(16,19,18,.05)`.
-- Inner boxes 12px; inputs 10px.
-- Buttons, pills, chips and segments are fully round.
-- Content uses a 12-column grid with a 12px gap. The sidebar is 216px. The maximum width is 1440px.
-- Motion: cards rise 10px over about 0.4s with a stagger. The drawer slides in over 0.28s. All motion is off under `prefers-reduced-motion`.
-
-**Component rules**
-1. **Show status as a dot plus text, not a coloured label.** "Klar", "Kilde OK" and "Aktiv" are a 7px green dot with muted text. Coloured pills are only for things that need action: "Mangler", "Afventer", "Kilde fejler".
-2. **Colour belongs in the text.** Green means good and red means a warning, as in `+12` / `−3`, "4 advarsler" or "i går".
-3. **Put numbers together in one card** with dividers, not one card per number. KPIs never go in the page header.
-4. **Every page gets a header**: an H1, a one- or two-sentence lede that says what the page is for, and actions on the right with ghost buttons first and the primary button last.
-5. **Kobolt `.hi` cards** are for the single most important highlighted card on a page, such as "Varer uden visninger" or a suggestions card. Inside one, the buttons and bars are peach. **Tint (peach) cards** are for soft emphasis.
-6. **Use emoji flags instead of country codes.**
-7. **Mapping fields show an icon plus the name.** Don't use black code labels.
-8. **The selected bucket and the active nav item are tinted (peach).** Don't make them black.
-9. **The sidebar shows red number badges**, not checkmarks. A collapsed group shows the sum of its badges.
-10. **Tables:** no zebra striping; hairline rows; numbers right-aligned; clickable rows with a hover state and keyboard support; a row action link at the end ("Åbn feed", "Rediger").
-11. **Lists of things to fix are clickable rows** that link to the place where the fix is made.
-12. **Buttons:** primary is dark `#16181f`; ghost is outlined; `.link` is Kobolt text.
-
----
+**In short**
+- Light blue-grey ground `#f5f6fa`, white cards with a hairline border `#e3e6ee` and 16px radius.
+- Inter for text, tables and numbers; Outfit 600 for headings and big figures. No monospace in the UI.
+- Blue `#2743d6` for primary buttons and links. Light blue `#eef1fd` for the active menu item and selected states. Navy `#101736` for the one highlighted card on a page. Peach `#fff1ea` for AI.
+- Status is a green check and plain text, never a coloured dot. Red labels only for things that need action. No uppercase labels.
+- The Kompara logo (`public/kompara-logo.png`) in the sidebar and the mobile top bar.
 
 ## 6. Copy and tone
 

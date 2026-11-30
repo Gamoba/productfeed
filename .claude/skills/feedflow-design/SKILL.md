@@ -1,18 +1,19 @@
 ---
 name: feedflow-design
 description: >
-  Visuelt designsprog for FeedFlow's UI (redesignet "Design B + Kobolt", valgt
-  nov. 2026). Brug denne skill HVER gang du bygger, ændrer eller reviewer
-  UI/styling i FeedFlow: sider, komponenter, kort, knapper, lister, tabeller,
-  navigation, sidemenu, tomme tilstande og tekster i UI'et. Skill'en definerer
-  tokens, app-skal, komponentregler og tone. Kig ALTID på skærmbillederne i
-  references/ før du designer, og match dem. Trigger på enhver opgave der rører
-  hvordan FeedFlow SER UD eller hvordan en side er bygget op.
+  Visuelt designsprog for appens UI (Kompara-udtrykket, valgt 27. nov. 2026,
+  samme farver og skrift som kompara.io). Brug denne skill HVER gang du bygger,
+  ændrer eller reviewer UI/styling i appen: sider, komponenter, kort, knapper,
+  lister, tabeller, navigation, sidemenu, tomme tilstande og tekster i UI'et.
+  Skill'en definerer tokens, app-skal, komponentregler og tone. Trigger på
+  enhver opgave der rører hvordan appen SER UD eller hvordan en side er bygget op.
 ---
 
-# FeedFlow design-system (Design B + Kobolt)
+# Appens designsystem (Kompara)
 
-Dette er FeedFlows designsprog. Det erstatter det tidligere system, som havde en lilla brand-farve og en mørk sidemenu. Kilden er prototypen "FeedFlow redesign" (https://claude.ai/artifact/YP7hRmnWCD23TYQkcsYyaY) og gennemgangen af den. Skærmbilleder af prototypen ligger i `references/`. Scope, sidehierarki og hvad der er udskudt står i `docs/redesign/GUIDELINES.md`. Læs den også, når du bygger en ny side.
+Appen skal ligne kompara.io, så kunden møder det produkt, hjemmesiden viser. Farver og skrift er de samme som i hjemmesidens kode (`Kompara hjemmeside/website/src/app/globals.css` og `src/components/ui/layout.tsx`). Udtrykket er tegnet og godkendt på design-canvasset "Kompara app redesign" (https://claude.ai/artifact/TjVjtkGM8wvNRJJoJ1Unyt): en tavle med før og efter, og Agency dashboard, Feeds, Overview, Products og Mapping på desktop og mobil. Canvasset er referencen. Skærmbillederne i `references/` er fra det tidligere design (Design B + Kobolt) og viser kun sidernes opbygning, ikke farverne.
+
+Scope, sidehierarki og hvad der er udskudt står i `docs/redesign/GUIDELINES.md`. Læs den også, når du bygger en ny side.
 
 > Rent UI og præsentation. Rør ALDRIG funktionel logik, data, routes, ownership, grounding eller migrationer i en design-opgave. Shopify er read-only (se `AGENTS.md`).
 
@@ -20,91 +21,86 @@ Dette er FeedFlows designsprog. Det erstatter det tidligere system, som havde en
 
 ## Kerneprincipperne
 
-1. **Varmt, roligt fundament.** Baggrunden er en varm offwhite (`#f2eee8`). Indholdet ligger på hvide kort med 18px radius og en næsten flad skygge. Der er ingen gradienter og ingen glød.
+1. **Lys, kølig grund.** Baggrunden er lys gråblå (`#f5f6fa`). Indholdet ligger på hvide kort med 16px radius, en tynd kant (`#e3e6ee`) og en blød skygge. Ingen gradienter og ingen glød.
 2. **Farve har en fast betydning.**
-   - **Kobolt** (`#2743d6`) bruges til links og ét fremhævet kort pr. side.
-   - **Fersken** (`#ffd9c4`) bruges til valgt eller aktivt: menupunkt, bucket, ikon-felter og bløde fremhævninger.
-   - **Mørk** (`#16181f`) bruges til primærknapper og valgte segmenter.
+   - **Blå** (`#2743d6`) er primærknapper, links og fokus.
+   - **Lys blå** (`#eef1fd` med `#1c33a8`) er valgt eller aktivt: menupunkt, chip, bucket, felt-ikoner.
+   - **Mørkeblå** (`#101736`) er **ét** fremhævet kort pr. side, fx feedlinket på Overview.
+   - **Fersken** (`#fff1ea` med `#9a3f16`) er AI.
+   - **Blæk** (`#12141a`) er valgte segmenter (fx 7d/30d, "All 41").
    - **Grøn** betyder godt. **Rød** betyder advarsel eller fejl, også når det er "warning".
-3. **Status er en prik og tekst.** "Klar", "Kilde OK" og "Aktiv" vises som en grøn prik med dæmpet tekst. Farvede pills bruges kun til ting, der kræver handling.
-4. **Farven sidder i teksten.** Skriv `+12` med grønt og `−3`, "4 advarsler" eller "i går" med rødt. Farv ikke hele flader for at markere status.
-5. **Tal samles i én kasse.** Nøgletal står i ét kort med lodrette skillelinjer, ikke ét kort pr. tal. Nøgletal står aldrig i sidehovedet.
-6. **Hver side forklarer sig selv.** H1 og en lede på en eller to sætninger, der siger hvad siden er til. Undertitler siger hvorfor, fx "Tjekkes oppefra. Første match vinder."
-7. **Lister med ting man kan klikke på.** Fejl og advarsler er klikbare rækker, der fører derhen, hvor man retter dem.
+3. **Status er tekst, ikke prikker.** En god tilstand er et grønt flueben foran almindelig tekst ("Ready", "Source OK", "Feed running"). Røde labels uden prik bruges kun til det, der kræver handling: "Not connected", "Mangler", "Kilde fejler". Brug aldrig farvede prikker som statusmærke.
+4. **Ingen små versal-etiketter.** Etiketter over værdier og grupper er 12,5px, sætningsbogstaver, dæmpede. Ingen uppercase og ingen spærring.
+5. **Farven sidder i teksten.** Skriv `+12` med grønt og `−3`, "4 advarsler" eller "i går" med rødt. Farv ikke hele flader for at markere status.
+6. **Tal samles i én kasse.** Nøgletal står i ét kort eller én indre kasse med lodrette skillelinjer, ikke ét kort pr. tal. Nøgletal står aldrig i sidehovedet.
+7. **Hver side forklarer sig selv.** H1 og en lede på en eller to sætninger, der siger hvad siden er til.
+8. **Lister med ting man kan klikke på.** Fejl og advarsler er klikbare rækker, der fører derhen, hvor man retter dem.
 
 ---
 
 ## Tokens
 
-Læg dem på `:root`. Værdierne er de endelige efter alle runder i prototypen.
+Kilden er `:root` i `app/globals.css`. `lib/design-tokens.ts` peger på de samme variabler.
 
 ```css
 :root{
   /* typografi */
-  --font: "Outfit", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --code: "JetBrains Mono", ui-monospace, Menlo, monospace; /* KUN kode/XML og API-tokens */
+  --font: "Twemoji Country Flags", "Inter", "Segoe UI", system-ui, sans-serif;      /* tekst, tabeller, tal */
+  --font-display: "Twemoji Country Flags", var(--font-outfit), "Segoe UI", sans-serif; /* overskrifter, store tal */
+  --code: var(--font-jetbrains), ui-monospace, Menlo, monospace; /* KUN kode/XML og API-tokens */
 
   /* flader */
-  --canvas:#f2eee8; --canvas-2:#e9e3da; --canvas-line:#ddd5c9;
-  --on-canvas:#101312; --on-canvas-muted:#69716e;
-  --chip:#ffffff; --chip-hover:#f6f8f7;
-  --card:#ffffff; --card-2:#f5f2ec; --card-fg:#101312;
-  --muted:#69716e; --line:#e7e1d7;
+  --canvas:#f5f6fa; --canvas-2:#eef0f5; --canvas-line:#e3e6ee;
+  --on-canvas:#12141a; --on-canvas-muted:#5f6577;
+  --card:#ffffff; --card-2:#f5f6fa; --card-fg:#12141a;
+  --muted:#5f6577; --body:#4a5060;
+  --line:#e3e6ee; --line-soft:#eef0f5; --field-line:#d5d9e4;
 
-  /* fersken (blød fremhævning, valgt/aktiv) */
-  --tint:#ffd9c4; --tint-fg:#4a1f0a;
+  /* valgt/aktiv */
+  --tint:#eef1fd; --tint-fg:#1c33a8; --tint-2:#c5cdf8;
+  /* AI */
+  --peach:#fff1ea; --peach-fg:#9a3f16; --peach-ink:#c2541f;
+  /* knapper og links */
+  --primary:#2743d6; --primary-hover:#1c33a8; --primary-fg:#ffffff; --accent-ink:#2743d6;
+  /* det ene fremhævede kort */
+  --hi:#101736; --hi-fg:#ffffff; --hi-muted:#c9cee8; --hi-2:#1e2752; --hi-accent:#ffffff;
+  /* valgte segmenter */
+  --dark:#12141a; --dark-fg:#ffffff;
 
-  /* kobolt (kontrastkort + links) */
-  --hi:#2743d6; --hi-fg:#ffffff; --hi-muted:#c5cdf8; --hi-2:#3c57e6; --hi-accent:#ffd9c4;
-  --accent-ink:#2743d6;
+  /* status: advarsler er røde overalt */
+  --good:#1f7a55; --good-bg:#e3f4ec;
+  --warn:#b3261e; --warn-bg:#fbeceb;
+  --bad:#b3261e;  --bad-bg:#fbeceb;
 
-  /* mørk (primærknap, valgte segmenter/chips) */
-  --dark:#16181f; --dark-2:#262a36; --dark-fg:#f2f5f4; --dark-muted:#98a39f;
-
-  /* status — advarsler er røde overalt */
-  --good:#1f7a55; --good-bg:#d3eedd;
-  --warn:#b3261e; --warn-bg:#f5d6d1;
-  --bad:#b3261e;  --bad-bg:#f5d6d1;
-
-  /* grafer */
-  --series-1:#101312; --series-2:#ff9d6e; --series-3:#c79a2b; --series-4:#a9b3af; --series-5:#b3261e;
+  /* grafer: hjemmesidens blå, orange og lilla */
+  --series-1:#2743d6; --series-2:#e8743b; --series-3:#8ea0ee; --series-4:#a9b0c2; --series-5:#b3261e;
 
   /* form */
-  --r-lg:18px; --r-md:12px; --r-sm:8px;
-  --shadow:0 1px 2px rgba(16,19,18,.05);
+  --r-lg:16px; --r-md:12px; --r-sm:8px;
+  --shadow:0 1px 2px rgba(27,36,72,.04), 0 8px 24px rgba(27,36,72,.04);
 }
 ```
 
-**Kanalfarver** bruges kun i det lille kanal-ikon, et 22px afrundet felt med et hvidt bogstav:
-
-| Kanal | Farve |
-|---|---|
-| Google | `#3b78e7` |
-| Meta | `#0a66ff` |
-| Daisycon | `#e2572b` |
-| Microsoft | `#0f8a6a` |
-| Klaviyo | `#232426` |
-| PriceRunner | `#7a3fd1` |
+Kanalfarver bruges kun i det lille kanal-ikon (`--ch-google` osv.), et afrundet felt med et hvidt bogstav.
 
 ---
 
 ## Typografi
 
-- **Skrift:** `Outfit`, vægt 300 til 600, hentet fra Google Fonts. Grundteksten er 14px med line-height 1.45 og antialiased.
-- **Ingen monospace i UI'et.** Feltnavne, tokens og værdier skrives med `--font`. JetBrains Mono bruges kun til XML- og kodeblokke og til API-tokens.
-- **Størrelser:**
+- **Inter** til al tekst, tabeller og tal: 14px grundtekst, line-height 1.45. Filerne ligger i `public/fonts` (Latin og Latin Extended, de samme som kompara.io), indlæst med `@font-face` i `globals.css`.
+- **Outfit** (vægt 600) til H1, H2, H3, korttitler og store tal. `h1, h2, h3` får `--font-display` automatisk.
+- **Ingen monospace i UI'et.** Feltnavne, varenumre og værdier skrives med `--font` og `tabular-nums`. JetBrains Mono kun til XML/kode og API-tokens.
 
-  | Element | Størrelse og vægt |
-  |---|---|
-  | H1 | 24 til 30px (clamp), vægt 500, `text-wrap: balance` |
-  | Lede | 13px, dæmpet, maks 78ch |
-  | Korttitel (H3) | 14px, vægt 500, med en undertitel på 12px dæmpet |
-  | Store tal | 28 til 34px, vægt **400**, letter-spacing −0.02em, valgfri `<small>`-enhed |
-  | Tabelhoved | 11px, vægt 500, dæmpet, letter-spacing 0.02em |
-  | Sektionsetiket | 11px, uppercase, letter-spacing 0.08em, dæmpet, fx "LINK TIL FEEDET" |
+| Element | Størrelse og vægt |
+|---|---|
+| H1 | 24 til 30px (clamp), Outfit 600, letter-spacing −0.02em |
+| Lede | 14,5px, `--body`, maks 80ch |
+| Korttitel (H3) | 15px, Outfit 600, med en undertitel på 12 til 13px dæmpet |
+| Store tal | 28 til 32px, Outfit **600**, letter-spacing −0.02em |
+| Tabelhoved | 12 til 12,5px, vægt 500, dæmpet, sætningsbogstaver |
+| Etiket | 12,5px, vægt 500, dæmpet, sætningsbogstaver |
 
-- **Vægte:** brug 400 og 500. 600 bruges kun til badges, trin-numre og IF/THEN-nøgleord.
-- **Tal:** brug `font-variant-numeric: tabular-nums` og dansk formatering: `2.786`, `21.940 kr.`, `1,42`, `+8 %`.
+Tal: `font-variant-numeric: tabular-nums`. Den danske gren bruger dansk formatering (`2.786`, `21.940 kr.`).
 
 ---
 
@@ -112,30 +108,12 @@ Læg dem på `:root`. Værdierne er de endelige efter alle runder i prototypen.
 
 Strukturen er beskrevet i GUIDELINES §2. Her er den visuelle del.
 
-- **Layout.**
-  - Maks bredde 1440px, centreret. Sidepadding mindst 16px.
-  - Grid: en sidemenu på 216px plus indhold, med 22px kolonneafstand.
-  - Indholdet bruger et 12-kolonne grid med 12px gap.
-- **Sidemenu.** Den ligger lyst på canvas og er sticky. Den mørke sidemenu fra det gamle design er udgået. Oppefra og ned:
-  1. Brand: et lyn-ikon i en mørk cirkel og "FeedFlow".
-  2. Shop-vælger: et hvidt kort med en 30px Kobolt-avatar med initialer, "Shop" over navnet og en chevron.
-  3. Søgefelt: "Søg felt, vare, label ⌘K".
-  4. Tilbage-link: dæmpet, fx "← Tilbage til shop".
-  5. På feed-niveau: et feed-kort med flag, kanal og en undertekst, fx "Tysk · BWH · du er inde på dette feed".
-  6. Navigation:
-     - Links er 13px med en ikon foran og 10px radius.
-     - **Aktivt menupunkt:** fersken-baggrund, `--tint-fg` og vægt 500.
-     - **Grupper** (Opsætning, Annoncer, Værktøjer, Konto) folder ud med en chevron, der drejer 90°. Underpunkterne er rykket ind med en venstre hårlinje. En gruppe åbner automatisk, når en af dens sider er aktiv.
-     - **Tal-mærker** er røde: 20px, `--warn-bg`/`--warn`, vægt 600. De bruges i stedet for flueben. En lukket gruppe viser summen af sine mærker.
-  7. Bunden: et bruger-kort (avatar, navn, "Firma · Rolle"). Det skal kunne klikkes og åbne en brugermenu.
-- **Topbar.**
-  - Brødkrummer i 12.5px dæmpet, med den aktuelle side fed. På feed-niveau er feedet en pill-switcher: `Shop › [🇩🇪 Google Shopping] › Side`.
-  - Til højre:
-    - Statuspillen "Feed kører": fersken med en grøn prik. Den vises kun på feed-niveau.
-    - Runde ikonknapper på 34px: søg og notifikationer.
-    - Avatar.
-- **Sidehoved.** H1 og lede til venstre. Handlinger til højre: ghost-knapper først, og den primære knap sidst.
-- **Under 820px** skjules sidemenuen, og der vises en vandret pill-navigation øverst. Alle kort fylder 12 kolonner.
+- **Sidemenu:** hvid, fuld højde, sticky, med en tynd kant mod højre, 248px bred. Oppefra: Kompara-logoet (`public/kompara-logo.png`, 22px højt), shop-vælger eller konto-kort (hvidt med tynd kant, 32px avatar i lys blå med initialer), tilbage-link, feed-kort på feed-niveau, navigationen og nederst brugerkortet (rund avatar i fersken).
+- **Menupunkter:** 13,5px, vægt 500, `--body`. Aktivt punkt: lys blå flade, `--tint-fg`, vægt 600. Grupper folder ud med en chevron; underpunkter er rykket ind med en venstre hårlinje.
+- **Markeringer i menuen** (`NavFlag` i `app/components/shell/nav.ts`, `.shell-mark` i `shell.css`): det, man skal tage stilling til, står ud for den side, hvor det løses, ikke på klokken. Rød (`--warn-bg`/`--warn`) = fejl eller mangler (fejl i feedet ud for Overview, manglende påkrævede felter ud for Mapping, kritiske problemer ud for Monitoring, sync der fejler ud for Settings). Lys blå (`--tint`/`--tint-fg`) = venter på dig (gemte ændringer, der ikke er i feedet endnu, med refresh-ikonet ud for siden og Overview; ændringer og adgang, der venter på godkendelse). Tal når der er noget at tælle, ellers et 11px-ikon. En lukket gruppe viser sine undersiders markeringer. Samme markeringer i mobilens pills.
+- **Indhold:** centreret, maks `--content-max` (1160px) plus 32px luft i hver side.
+- **Topbar:** brødkrummer 13px; på feed-niveau er feedet en hvid pill med kant. Til højre: feedstatus som tekst med flueben ("Feed running"), runde ikonknapper (hvide med kant) til søg og "Needs attention" (klokken). Klokken har intet tal; tallene står i menuen.
+- **Under 820px:** sidemenuen skjules. Topbaren bliver hvid med logo, værktøjer, brødkrummer og en vandret række af pills (valgt = lys blå). Alle kort fylder hele bredden.
 
 ---
 
@@ -145,139 +123,63 @@ Strukturen er beskrevet i GUIDELINES §2. Her er den visuelle del.
 
 | Variant | Udseende og brug |
 |---|---|
-| `card` | Hvid, 18px radius, 16px padding, `--shadow`, flex-kolonne med 12px gap. Kortets hoved har titel og undertitel til venstre og handlinger eller status til højre. |
-| `card flush` | Ingen padding. Bruges til tabeller, der går fra kant til kant. |
-| `card hi` (Kobolt) | `--hi`-baggrund med hvid tekst. Bruges til **ét** fremhævet kort pr. side, fx "Varer uden visninger", "Forslag" eller Bruttoprofit. Indeni er primærknappen fersken med Kobolt-tekst, barer er fersken på `--hi-2`, og links er fersken. |
-| `card tint` (fersken) | Blød fremhævning, fx nuværende plan eller en grænse, der stadig er OK. |
-| `card warnc` | Rød baggrund (`--warn-bg`). Bruges når en grænse er nået. |
-| `note` | `--card-2`-baggrund, 12px radius, 12.5px tekst. `note warn` er rød, fx "Beskrivelse over 5.000 tegn". |
+| `card` | Hvid, 16px radius, 1px `--line`-kant, `--shadow`, 16px padding. |
+| `card flush` | Ingen padding. Til tabeller fra kant til kant. |
+| Fremhævet kort | `--hi` (mørkeblå) med hvid tekst og `--hi-muted` undertekst. **Ét** pr. side. Indeni er knappen hvid med blå tekst, og indre felter er `--hi-2`. Eksempel: `.ov-linkcard` på Overview. |
+| `note` | `--card-2`, 12px radius. `note warn` er rød. |
 
 **Knapper**
 
 | Variant | Udseende |
 |---|---|
-| Alle | Pilleform, 8px × 14px, 13px, vægt 500, valgfri ikon foran. Skalerer til 0.97, når der trykkes. |
-| `btn-primary` | Mørk `#16181f` med lys tekst. |
-| `btn-ghost` | Gennemsigtig med `--line`-kant. |
-| `btn-sm` | 5px × 10px, 12px. |
-| `link` | Kobolt-tekst, 12.5px, vægt 500, understreget ved hover. Bruges til "Åbn feed", "Rediger" og "Se varerne". |
-| Deaktiveret | Opacity 0.4. |
+| Alle | Pilleform, vægt 600, valgfri ikon foran. Skalerer til 0.97, når der trykkes. |
+| Primær (`wl-btn-primary`, `ff-btn-primary`) | Blå `#2743d6`, hvid tekst, hover `#1c33a8`. |
+| Sekundær (`wl-btn-secondary`, `ff-btn-secondary`) | Hvid, 1,5px `--field-line`-kant, hover blæk-kant. |
+| `link` | Blå tekst, vægt 600, understreget ved hover. "Open feed", "Edit". |
 
 **Status og etiketter**
 
 | Komponent | Udseende og brug |
 |---|---|
-| `st` | En grøn prik på 7px og dæmpet tekst på 12px. Bruges til gode tilstande. |
-| `pill` | 12px, 3px × 9px, rund. Varianter: `good`, `warn`/`bad` (rød), `dark` og `ai` (fersken). Bruges kun til det, der kræver handling: "Mangler", "Afventer", "Kilde fejler". |
-| Rød tekst | Rød tekst med vægt 500 og uden pill, fx "Ekskluderet", "4 advarsler" eller en fejlcelle i en tabel. |
-| `delta` | En lille pill med ↑/↓ på grøn eller rød baggrund. |
+| `st` | Grønt flueben og tekst i `--body`. `st st-off` er en grå streg og dæmpet tekst. |
+| `pill good / warn / bad` | Rund label uden prik, vægt 600. Kun til det, der kræver handling. |
+| `pill ai` | Fersken. Til AI. |
+| Rød tekst | Rød tekst med vægt 500 eller 600 og uden pill. |
 
-**Tal**
+**Input og filtre:** hvide felter med `--field-line`-kant og 10px radius; søgefelter er runde med et forstørrelsesglas. Segmenter og filter-chips: det valgte er blæk (`--dark`).
 
-| Komponent | Udseende |
-|---|---|
-| `stats` | En række celler i ét kort. Hver celle har en dæmpet etiket, et stort tal (32px, vægt 400) og en underlinje på 12px. Cellerne er adskilt af lodrette hårlinjer og står to og to på mobil. |
-| `bignum-row` | Etiket til venstre og et tal på 18px til højre, med en hårlinje imellem rækkerne. |
+**Tabeller:** hårlinjer (`--line-soft`) mellem rækkerne, ingen zebra, tal højrestillet, hover `#fafbfd`. Første kolonne har et ikon eller en avatar i lys blå (36px, 10px radius) og et navn i vægt 600 med en dæmpet linje under.
 
-**Tabeller**
-- Fuld bredde, 12.5px, hårlinjer mellem rækkerne og ingen zebrastriber. Celler har 10px × 12px padding.
-- Tal er højrestillede.
-- Første kolonne er typisk "vare/emne": et 34px thumbnail eller ikon, et fedt navn og en dæmpet linje under, fx "producent · id".
-- Klikbare rækker har `--card-2` ved hover, `tabindex=0` og reagerer på Enter og Space. Rækken slutter med et `link`.
-- Grupperækker, fx et land på Feeds, har `--card-2`-baggrund. De viser flag, land, sprog og antal produkter, og "+ Add new feed" til højre.
-- Rækker kan folde ud til et detaljepanel med `--card-2`-baggrund og tre kolonner adskilt af lodrette linjer (se `feed_products.jpg`).
-- Tomme resultater er centreret og dæmpet og siger, hvad man gør: "Ingen varer matcher. Ryd søgning og filtre for at se alle."
-- Pager: "Vis [10/30/50/100] pr. side … Viser 1 til 10 af 2.786" med Forrige og Næste.
+**Mapping:** felt-ikoner i lys blå (30px, blå streg). Regler (Only if / Else if / Then / Else) står i et blødt panel (`#f8f9fd`, hårlinje, 12px radius), ikke med en farvet venstrekant. Nøgleordene er 12,5px, vægt 600, sætningsbogstaver.
 
-**Input og filtre**
+**Products, åben vare:** en vare, der foldes ud, vises som en produktside (`.pd-*` i `app/products/products.css`): billede med miniaturer, producent, titel (og titlen i feedet, hvis den er anderledes), pris, lager, "In the feed", type og tags, beskrivelse og en faktarække (SKU, stregkode, vægt, status, kollektioner). Under det står **Specifications** (shoppens metafelter i en tæt tabel med to kolonner, 32px rækker, 18 vist og "Show all") og **In the feed** (feedets værdier og de felter, der ikke er mappet endnu). Varianter får deres egen tabel, når der er flere end én. Tegnet på canvasset som "Products: åben vare som produktside".
 
-| Komponent | Udseende |
-|---|---|
-| Input og select | Hvide, `--line`-kant, 10px radius, 12.5px. |
-| Søgefelt | Rundt, med et forstørrelsesglas foran. |
-| `chip` | En pill med kant og et tal med vægt 500 ved 0.7 opacity, fx "Alle 2.786". Valgt er mørk. |
-| `seg` | Segmenteret kontrol på `--card-2`. Det valgte segment er mørkt. Bruges til fx 7d/14d/30d/90d og "Ét felt/Én vare". |
-| Switch | 36×21, grøn når den er tændt, `role="switch"`. |
+**Buckets, stepper og trinfod:** valgt bucket er lys blå. Det aktuelle trin i stepperen er mørkeblå med nummeret i hvidt. Trinfoden er et hvidt kort.
 
-**Mapping-felter**
-- Hver række viser et ikon-felt på 28px i fersken (efter felttype: #, T, link, pris osv.) og feltnavnet i 13.5px, vægt 500. Brug ikke sorte kode-labels.
-- Kildefelter er fersken-tokens. Fast tekst er tokens i `--card-2`.
-- Regler står under feltet med en venstre kant på 2px i `--series-2`. Linjerne er IF / THEN / ELSE, og nøgleordene er 11px, vægt 600 og spærret.
-- Et felt der ikke er mappet, er dæmpet med et gråt ikon. Er feltet påkrævet, får det en "Mangler"-pill.
+**Ikoner:** inline SVG på et 24px viewBox, stroke 1,7 til 1,9, runde ender, `currentColor`. Ikonfelter i tre toner: lys blå (felter og navigation), grøn (i orden), fersken (AI), rød (fejl).
 
-**Buckets og lister man vælger i**
-- Den valgte bucket har **fersken** baggrund, ikke sort.
-- Hver bucket har et rundt prioritetsnummer, et navn med feed-værdien under og et antal til højre.
-- "+ Ny bucket" er stiplet.
-
-**Stepper og trinfod**
-- Trin er pills. Det aktuelle trin er Kobolt med et nummer i fersken. Færdige trin har ✓ i grønt på `--good-bg`.
-- Opsætningssider slutter med et hvidt kort: "Trin X af 5 i opsætningen af feedet", "Tilbage til …" (ghost) og "Gem og videre til …" (primær).
-
-**Fejl og advarsler**
-- Rækkerne er klikbare. Hver række har et rødt ikon-felt, en fed titel med en dæmpet forklaring under og et link til højre, der fører til rettelsen.
-- Under listen står en dæmpet linje om det, der er tjekket uden fejl.
-
-**URL-boks:** et link-ikon, URL'en i 15px vægt 500, og "Kopiér link" (primær, lille), der skifter til "✓ Kopieret".
-
-**Grafer:** linje- eller arealgrafer i SVG. Sammenligningsserien er stiplet, gitterlinjerne er svage (10 %), tekst er 10.5px dæmpet, og der er en prik for endepunktet. Små sparklines er 70×22. Donuts har stroke 13.
-
-**Flag:** brug landeflag (emoji) i stedet for landekoder i mørke bokse.
-
-**Bevægelse**
-- Sider og kort glider ind fra 10px over 0.35 til 0.45s, forskudt med 0.04s.
-- Linjer i grafer tegnes ind, og søjler vokser op.
-- En skuffe glider ind fra højre over 0.28s med `cubic-bezier(.2,.8,.2,1)`.
-- Alt slås fra under `prefers-reduced-motion`.
-- Fokus: `outline: 2px solid var(--accent-ink); outline-offset: 2px`.
-
-**Ikoner:** inline SVG på et 24px viewBox, stroke 1.7, runde ender, `currentColor`, typisk 13 til 16px.
+**Bevægelse:** sider toner ind over 0,35s; skuffer glider ind fra højre over 0,28s. Alt slås fra under `prefers-reduced-motion`. Fokus: `outline: 2px solid var(--accent-ink)`.
 
 ---
 
 ## Tekst og tone
 
-- **Sprog:** UI'et er på dansk. Feature- og sidenavne beholdes på engelsk, hvor prototypen gør det: Overview, Products, Mapping, AI Titles, Labels, Settings, Performance.
-- **Stil:** kort, direkte og konkret. Tiltal brugeren som "du" eller "I/jeres". Ingen udråbstegn og intet marketingsprog. Brug rigtige tal.
-- **Ledes og undertitler** forklarer formålet:
-  - "Alle shoppens feeds på én liste, samlet pr. land."
-  - "Klik for at rette"
-  - "Du godkender altid, før noget går live."
-- **Tomme tilstande** siger, hvad man gør nu, fx "Ingen feeds i Holland endnu." eller "Opret første feed".
+- **Sprog:** to grene. `feed-tool-gennemgang` er dansk UI, `feed-tool-gennemgang-en` er engelsk. Feature- og sidenavne beholdes på engelsk (Overview, Products, Mapping, AI Titles, Labels, Settings).
+- **Stil:** kort, direkte og konkret. Ingen udråbstegn og intet marketingsprog. Rigtige tal.
+- **Tomme tilstande** siger, hvad man gør nu.
 
 ---
 
 ## Tjekliste før du afslutter en flade
 
-- [ ] Ligger siden på canvas med hvide kort (18px radius, næsten flad skygge)?
-- [ ] Har siden H1 og en lede, og står handlingerne til højre med den primære knap sidst?
-- [ ] Er status vist som prik og tekst, med farvede pills kun til det der kræver handling?
-- [ ] Er rød brugt til alle advarsler og fejl, og sidder farven i teksten?
-- [ ] Står nøgletallene samlet i ét kort med skillelinjer, og ikke i sidehovedet?
-- [ ] Er der højst ét Kobolt-kort på siden, og er valgt/aktiv vist med fersken (ikke sort)?
+- [ ] Ligger siden på den lyse gråblå grund med hvide kort (16px radius, tynd kant)?
+- [ ] Er overskrifter og store tal i Outfit 600, og tekst og tabeller i Inter?
+- [ ] Har siden H1 og en lede, og står handlingerne til højre med den blå primærknap sidst?
+- [ ] Er status vist som flueben og tekst, uden farvede prikker, og er røde labels kun brugt til det, der kræver handling?
+- [ ] Er der ingen etiketter i versaler?
+- [ ] Er der højst ét mørkeblåt kort på siden, og er valgt/aktiv vist med lys blå?
 - [ ] Er der ingen monospace uden for kode og XML?
-- [ ] Er tal skrevet med dansk formatering og tabular figures?
 - [ ] Kan klikbare rækker og lister bruges med tastaturet?
-- [ ] Virker siden ved 820px og under?
-- [ ] Matcher siden skærmbillederne i `references/`?
+- [ ] Virker siden ved 820px og under (tjek 390px)?
+- [ ] Matcher siden canvasset?
 - [ ] Har du KUN rørt styling og markup, og ikke logik, data eller migrationer?
-
----
-
-## Referencer (`references/`)
-
-Skærmbillederne er taget fra prototypen under gennemgangen (nov. 2026).
-
-| Fil | Viser |
-|---|---|
-| `shop_feeds.jpg` | Shop-niveau: feeds grupperet pr. land, prik-status, grønne og røde tal, "+ Add new feed". |
-| `feed_overview.jpg` | Stats-kort med skillelinjer, URL-boks og listen "Fejl og advarsler". |
-| `feed_products.jpg` | Filterlinje med chips og en udfoldet vare med tre kolonner og en rød note. |
-| `feed_mapping.jpg` | Feltgrupper, felter med ikon og navn, IF/THEN/ELSE-regler og den sticky "Live preview". |
-| `feed_include_exclude.jpg` | Den store segmentkontrol, regler, røde tal pr. regel, preview og trinfod. |
-| `feed_labels.jpg` | Bucket-liste (valgt = fersken), regel-editor og trinfod. **NB:** "Budstrategi"-toggle og "Niveau"-select på denne side skal fjernes (GUIDELINES §4). |
-| `feed_campaigns.jpg` | Tabel plus ét Kobolt-kort ("Varer uden visninger"). |
-| `feed_settings.jpg` | Kort med `setrow`-rækker: etiket til venstre og kontrol til højre. |
-| `agency_users.jpg` | Agency-niveau i sidemenuen, nøgletal og en brugertabel. |
-
-Skærmbillederne er fra videoen. Prototypen kan have små senere rettelser, fx flag-emoji i stedet for "DE". Er du i tvivl, gælder tokens og regler i denne fil.

@@ -89,7 +89,7 @@ const OPERATORS: { value: BucketOperator; label: string; needsValue: boolean }[]
 
 const WINDOWS = [7, 14, 30, 90, 180, 365]
 const SLOTS = [0, 1, 2, 3, 4]
-const DOT = ['var(--hi)', '#101312', 'var(--series-2)', 'var(--bad)', 'var(--series-3)', 'var(--series-4)']
+const DOT = ['var(--series-1)', 'var(--hi)', 'var(--series-2)', 'var(--bad)', 'var(--series-3)', 'var(--series-4)']
 const LEVEL_LABEL: Record<BucketLevel, string> = { product: 'Per product (variants combined)', variant: 'Per variant' }
 
 function slugify(s: string): string {

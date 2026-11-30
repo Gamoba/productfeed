@@ -8,8 +8,8 @@
 @keyframes sf-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 .sf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 2px 2px 0; }
-.sf-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin: 0; text-wrap: balance; }
-.sf-lede { font-size: 13px; color: var(--on-canvas-muted); max-width: 78ch; margin: 6px 0 0; }
+.sf-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; text-wrap: balance; }
+.sf-lede { font-size: 14.5px; color: var(--body); max-width: 80ch; margin: 6px 0 0; }
 .sf-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .sf-card { overflow: hidden; }
@@ -78,7 +78,7 @@
   border-radius: var(--r-lg); box-shadow: 0 20px 60px rgba(16, 19, 18, .18);
   animation: sf-rise .25s cubic-bezier(.2, .8, .2, 1) both;
 }
-.dlg h2 { font-size: 18px; font-weight: 500; margin: 0 0 12px; }
+.dlg h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
 .dlg-body { display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
 .dlg-body p { margin: 0; }
 .dlg-field { display: flex; flex-direction: column; gap: 6px; }

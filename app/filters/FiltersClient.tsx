@@ -11,6 +11,7 @@ import { formatNumber } from '@/lib/formatDa'
 import { Icon } from '../components/shell/icons'
 import './filters.css'
 import { markFeedEdited } from '@/lib/recentEdit'
+import { noteFeedChange } from '@/app/components/shell/useShell'
 
 // Feed › Inkludér / ekskludér (reference: references/feed_include_exclude.jpg).
 // Pick a side at the top (the included or the excluded products), edit the
@@ -100,6 +101,8 @@ export function FiltersClient({
         return
       }
       markFeedEdited(feedId)
+      // Saved, but not in the feed until it is generated again: flag the menu.
+      noteFeedChange(feedId, 'Include / exclude')
       setSaved(JSON.stringify([include, exclude]))
       setJustSaved(true)
       setTimeout(() => setJustSaved(false), 2500)

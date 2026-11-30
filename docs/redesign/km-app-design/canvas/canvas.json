@@ -1,0 +1,43 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-27T18:45:00Z"},
+  "title": "Kompara app redesign",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 1300, "title": "Nyt udtryk: før og efter"},
+    "Desktop-Agency.dc.html": {"x": 0, "y": 1620, "w": 1440, "h": 940, "title": "Agency dashboard", "expand": "fill"},
+    "Desktop-Feeds.dc.html": {"x": 1520, "y": 1620, "w": 1440, "h": 1000, "title": "Feeds (shop)", "expand": "fill"},
+    "Desktop-Overview.dc.html": {"x": 3040, "y": 1620, "w": 1440, "h": 860, "title": "Overview (feed)", "expand": "fill"},
+    "Desktop-Products.dc.html": {"x": 4560, "y": 1620, "w": 1440, "h": 1340, "title": "Products", "expand": "fill"},
+    "Desktop-Mapping.dc.html": {"x": 6080, "y": 1620, "w": 1440, "h": 1620, "title": "Mapping", "expand": "fill"},
+    "Mobil-Agency.dc.html": {"x": 0, "y": 3700, "w": 390, "h": 1380, "title": "Agency dashboard, mobil"},
+    "Mobil-Feeds.dc.html": {"x": 470, "y": 3700, "w": 390, "h": 1380, "title": "Feeds, mobil"},
+    "Mobil-Overview.dc.html": {"x": 940, "y": 3700, "w": 390, "h": 1380, "title": "Overview, mobil"},
+    "Mobil-Products.dc.html": {"x": 1410, "y": 3700, "w": 390, "h": 1380, "title": "Products, mobil"},
+    "Mobil-Mapping.dc.html": {"x": 1880, "y": 3700, "w": 390, "h": 1780, "title": "Mapping, mobil"},
+    "Desktop-Produktside.dc.html": {"x": 0, "y": 5860, "w": 1440, "h": 1500, "title": "Products: åben vare som produktside", "expand": "fill"},
+    "Mobil-Produktside.dc.html": {"x": 1520, "y": 5860, "w": 390, "h": 2060, "title": "Produktside, mobil"}
+  },
+  "order": [
+    "Main.dc.html",
+    "Desktop-Agency.dc.html",
+    "Desktop-Feeds.dc.html",
+    "Desktop-Overview.dc.html",
+    "Desktop-Products.dc.html",
+    "Desktop-Mapping.dc.html",
+    "Mobil-Agency.dc.html",
+    "Mobil-Feeds.dc.html",
+    "Mobil-Overview.dc.html",
+    "Mobil-Products.dc.html",
+    "Mobil-Mapping.dc.html",
+    "Desktop-Produktside.dc.html",
+    "Mobil-Produktside.dc.html"
+  ],
+  "notes": {
+    "desktop": {"x": 0, "y": 1340, "text": "Desktop", "kind": "title1", "maxW": 7520},
+    "mobil": {"x": 0, "y": 3420, "text": "Mobil", "kind": "title1", "maxW": 2270},
+    "produktside": {"x": 0, "y": 5600, "text": "Products: åben vare som produktside", "kind": "title1", "maxW": 1910}
+  },
+  "designSystems": []
+}

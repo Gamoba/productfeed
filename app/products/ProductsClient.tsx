@@ -6,13 +6,15 @@ import type { ShopifyProduct } from '@/lib/shopify'
 import type { SyncResult } from '@/lib/sync'
 import type { FeedViewItem } from '@/lib/feedGenerator'
 import { formatNumber, formatWhen } from '@/lib/formatDa'
+import { COLLAPSIBLE_SECTIONS, REQUIRED_FIELDS } from '@/lib/mappingFields'
 import { Icon } from '../components/shell/icons'
 import { SyncProgressBar, useFeedSync } from '../components/SyncProgress'
 import './products.css'
 
-// Feed › Products (reference: references/feed_products.jpg). Every product the
-// shop has, with what the feed makes of it: in or out (and why), the title in
-// the feed, and the feed's values next to the shop's metafields.
+// Feed › Products. Every product the shop has, with what the feed makes of it:
+// in or out (and why) and the title in the feed. A product opens as a product
+// page: image, price, stock and description, the shop's metafields as
+// specifications, and the feed's values next to the fields not mapped yet.
 
 type ProductsResponse = {
   products: ShopifyProduct[]
@@ -461,6 +463,54 @@ function ProductRow({
   )
 }
 
+// ── The opened product: laid out as a product page ─────────────────────────
+
+// Every Google field the mapping editor offers: required first, then the groups.
+const ALL_FEED_FIELDS: string[] = [...REQUIRED_FIELDS, ...COLLAPSIBLE_SECTIONS.flatMap((s) => s.fields)]
+const SPECS_SHOWN = 18
+const VARIANTS_SHOWN = 10
+
+// body_html as plain text for the description block.
+function plainText(html: string): string {
+  return html
+    .replace(/<(br|\/p|\/div|\/li|\/h\d)\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+// A metafield value as one readable line: rich text becomes its text, a JSON
+// list becomes a comma list, everything else is shown as stored.
+function metafieldText(value: string): string {
+  const v = value.trim()
+  if (!v.startsWith('{') && !v.startsWith('[')) return v
+  try {
+    const parsed: unknown = JSON.parse(v)
+    if (Array.isArray(parsed)) return parsed.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(', ')
+    const texts: string[] = []
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== 'object') return
+      const n = node as { type?: string; value?: unknown; children?: unknown[] }
+      if (n.type === 'text' && typeof n.value === 'string') texts.push(n.value)
+      if (Array.isArray(n.children)) n.children.forEach(walk)
+    }
+    walk(parsed)
+    return texts.length ? texts.join(' ').replace(/\s+/g, ' ').trim() : v
+  } catch {
+    return v
+  }
+}
+
+function isUrl(v: string): boolean {
+  return /^https?:\/\//i.test(v)
+}
+
 function ProductDetail({
   feedId,
   product,
@@ -472,83 +522,255 @@ function ProductDetail({
   view: FeedViewItem | null
   metafieldNames: Map<string, string>
 }) {
+  const [imageIndex, setImageIndex] = useState(0)
+  const [fullDescription, setFullDescription] = useState(false)
+  const [allSpecs, setAllSpecs] = useState(false)
+
   const fields = view?.fields ?? {}
   const ordered = [
     ...KEY_FIELDS.filter((f) => f in fields),
     ...Object.keys(fields).filter((f) => !KEY_FIELDS.includes(f)),
   ]
+  const mappedCount = ALL_FEED_FIELDS.filter((f) => f in fields).length
+  const notMapped = ALL_FEED_FIELDS.filter((f) => !(f in fields))
+
+  const v0 = product.variants[0]
+  const stock = stockOf(product)
+  const images = product.images
+  const image = images.length ? images[Math.min(imageIndex, images.length - 1)] : null
+  const compareAt = v0?.compare_at_price && Number(v0.compare_at_price) > Number(v0.price) ? v0.compare_at_price : null
+  const feedTitle = view ? feedValue(fields.title) : ''
+  const titleDiffers = !!view && !!feedTitle && feedTitle !== product.title
+  const description = view && fields.description ? feedValue(fields.description) : plainText(product.body_html || '')
+  const tags = (product.tags || '').split(',').map((t) => t.trim()).filter(Boolean)
+
+  const facts = [
+    v0?.sku ? { k: 'SKU', v: v0.sku } : null,
+    v0?.barcode ? { k: 'Barcode', v: v0.barcode } : null,
+    v0 && v0.weight > 0 ? { k: 'Weight', v: `${formatNumber(v0.weight)} ${v0.weight_unit}` } : null,
+    { k: 'Status in the shop', v: product.status ? product.status[0].toUpperCase() + product.status.slice(1) : '—' },
+    { k: 'Collections', v: formatNumber(product.collections?.length ?? 0) },
+    product.variants.length > 1 ? { k: 'Variants', v: formatNumber(product.variants.length) } : null,
+  ].filter((f): f is { k: string; v: string } => f !== null)
+
+  const specs = product.metafields.map((mf) => {
+    const key = `${mf.namespace}.${mf.key}`
+    return { key, label: metafieldNames.get(key) ?? key, value: metafieldText(mf.value || '') }
+  })
+  const specsShown = allSpecs ? specs : specs.slice(0, SPECS_SHOWN)
+
+  function feedCell(f: string) {
+    const raw = feedValue(fields[f])
+    if (!raw) return <span className="pr-muted">empty</span>
+    if (f === 'title' && raw === product.title) return <span className="pr-muted">Same as in the shop</span>
+    if (f === 'description' && raw === description) return <span className="pr-muted">Same as the description above</span>
+    if (isUrl(raw)) {
+      return (
+        <a href={raw} target="_blank" rel="noopener noreferrer" className="pd-url" title={raw}>
+          {raw.replace(/^https?:\/\//i, '')}
+        </a>
+      )
+    }
+    return <span title={raw}>{raw}</span>
+  }
 
   return (
-    <div className="pr-d">
+    <div className="pd">
       {view && !view.inFeed && view.reason && <p className="note warn">{view.reason}</p>}
 
-      <div className="pr-cols">
-        <section>
-          <h4>Title</h4>
-          <dl className="pr-kv">
-            <dt>In the shop</dt>
-            <dd>{product.title || <span className="pr-muted">empty</span>}</dd>
-            <dt>In the feed</dt>
-            <dd>
-              <b>{view ? feedValue(fields.title) || <span className="pr-muted">empty</span> : '…'}</b>
-            </dd>
+      <section className="pd-hero">
+        <div className="pd-gallery">
+          <div className="pd-image">
+            {image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={image.src} alt={image.alt || product.title} />
+            ) : (
+              <span className="pd-noimage">
+                <Icon name="image" size={28} />
+                No image in the shop
+              </span>
+            )}
+          </div>
+          {images.length > 1 ? (
+            <div className="pd-thumbs" role="group" aria-label="Product images">
+              {images.slice(0, 6).map((img, i) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  className="pd-thumb"
+                  aria-pressed={i === imageIndex}
+                  aria-label={`Image ${i + 1} of ${images.length}`}
+                  onClick={() => setImageIndex(i)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.src} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            images.length === 1 && <span className="pd-small">1 image in the shop</span>
+          )}
+        </div>
+
+        <div className="pd-info">
+          <div className="pd-titles">
+            {product.vendor && <span className="pd-vendor">{product.vendor}</span>}
+            <h2>{product.title || 'Untitled'}</h2>
+            {titleDiffers && (
+              <p className="pd-feedtitle">
+                <span>Title in the feed</span> {feedTitle}
+              </p>
+            )}
+          </div>
+
+          <div className="pd-buy">
+            <span className="pd-price num">{formatPrice(v0?.price, v0?.currency)}</span>
+            {compareAt && <s className="pd-compare num">{formatPrice(compareAt, v0?.currency)}</s>}
+            {stock == null ? null : stock > 0 ? (
+              <span className="pd-stock">In stock, {formatNumber(stock)}</span>
+            ) : (
+              <span className="neg">Out of stock</span>
+            )}
+            {view && (view.inFeed ? <span className="st">In the feed</span> : <span className="neg">Excluded from the feed</span>)}
+          </div>
+
+          {(product.product_type || tags.length > 0) && (
+            <div className="pd-tags">
+              {product.product_type && <span className="pd-type">{product.product_type}</span>}
+              {tags.slice(0, 8).map((t) => (
+                <span key={t} className="pd-tag">
+                  {t}
+                </span>
+              ))}
+              {tags.length > 8 && <span className="pr-muted">and {tags.length - 8} more</span>}
+            </div>
+          )}
+
+          <div className="pd-desc">
+            <span className="pd-label">Description</span>
+            {description ? (
+              <>
+                <p className={fullDescription ? '' : 'pd-clamp'}>{description}</p>
+                {description.length > 160 && (
+                  <button type="button" className="pd-more" onClick={() => setFullDescription((x) => !x)}>
+                    {fullDescription ? 'Show less' : 'Show all'}
+                  </button>
+                )}
+              </>
+            ) : (
+              <p className="pr-muted">The product has no description.</p>
+            )}
+          </div>
+
+          <dl className="pd-facts">
+            {facts.map((f) => (
+              <div key={f.k}>
+                <dt>{f.k}</dt>
+                <dd className="num">{f.v}</dd>
+              </div>
+            ))}
           </dl>
-          {product.variants.length > 1 && (
+        </div>
+      </section>
+
+      <div className="pd-cols">
+        <section className="pd-box">
+          <header className="pd-box-h">
+            <h3>Specifications</h3>
+            <small>{specs.length === 1 ? '1 metafield' : `${formatNumber(specs.length)} metafields`} from the shop</small>
+          </header>
+          {specs.length === 0 ? (
+            <p className="pd-empty">The product has no metafields.</p>
+          ) : (
             <>
-              <h4 className="pr-h4-gap">Variants ({product.variants.length})</h4>
-              <dl className="pr-kv">
-                {product.variants.slice(0, 8).map((v) => (
-                  <Fragment key={v.id}>
-                    <dt>{v.title || v.sku || v.id}</dt>
-                    <dd>
-                      {formatPrice(v.price, v.currency)}
-                      {typeof v.inventory_quantity === 'number' ? ` · ${formatNumber(v.inventory_quantity)} in stock` : ''}
-                    </dd>
-                  </Fragment>
+              <dl className="pd-specs">
+                {specsShown.map((s, i) => (
+                  <div key={`${s.key}-${i}`}>
+                    <dt title={s.key}>{s.label}</dt>
+                    <dd title={s.value}>{s.value || <span className="pr-muted">empty</span>}</dd>
+                  </div>
                 ))}
               </dl>
-              {product.variants.length > 8 && <p className="pr-muted pr-more">and {product.variants.length - 8} more</p>}
+              {specs.length > SPECS_SHOWN && (
+                <footer className="pd-box-f">
+                  <span className="pr-muted">
+                    {allSpecs ? `All ${formatNumber(specs.length)} shown` : `${SPECS_SHOWN} of ${formatNumber(specs.length)} shown`}
+                  </span>
+                  <button type="button" className="pd-more" onClick={() => setAllSpecs((x) => !x)}>
+                    {allSpecs ? 'Show fewer' : `Show all ${formatNumber(specs.length)}`}
+                  </button>
+                </footer>
+              )}
             </>
           )}
         </section>
 
-        <section>
-          <h4>Values in the feed</h4>
+        <section className="pd-box">
+          <header className="pd-box-h">
+            <h3>In the feed</h3>
+            <small>
+              {formatNumber(mappedCount)} of {formatNumber(ALL_FEED_FIELDS.length)} fields mapped
+            </small>
+          </header>
           {!view ? (
-            <p className="pr-muted">…</p>
+            <p className="pd-empty">…</p>
           ) : ordered.length === 0 ? (
-            <p className="pr-muted">No fields are mapped yet.</p>
+            <p className="pd-empty">No fields are mapped yet.</p>
           ) : (
-            <dl className="pr-kv">
+            <dl className="pd-feed">
               {ordered.map((f) => (
-                <Fragment key={f}>
+                <div key={f}>
                   <dt>{f}</dt>
-                  <dd>{feedValue(fields[f]) || <span className="pr-muted">empty</span>}</dd>
-                </Fragment>
+                  <dd>{feedCell(f)}</dd>
+                </div>
               ))}
             </dl>
           )}
-        </section>
-
-        <section>
-          <h4>Metafields from the shop</h4>
-          {product.metafields.length === 0 ? (
-            <p className="pr-muted">The product has no metafields.</p>
-          ) : (
-            <dl className="pr-kv">
-              {product.metafields.map((mf) => {
-                const key = `${mf.namespace}.${mf.key}`
-                return (
-                  <Fragment key={key}>
-                    <dt title={key}>{metafieldNames.get(key) ?? key}</dt>
-                    <dd>{mf.value || <span className="pr-muted">empty</span>}</dd>
-                  </Fragment>
-                )
-              })}
-            </dl>
+          {view && notMapped.length > 0 && (
+            <footer className="pd-missing">
+              <span className="pd-label">Not mapped yet</span>
+              <span className="pd-missing-list">
+                {notMapped.slice(0, 5).map((f) => (
+                  <span key={f}>{f}</span>
+                ))}
+                {notMapped.length > 5 && <em>and {formatNumber(notMapped.length - 5)} more</em>}
+              </span>
+            </footer>
           )}
         </section>
       </div>
+
+      {product.variants.length > 1 && (
+        <section className="pd-box">
+          <header className="pd-box-h">
+            <h3>Variants</h3>
+            <small>{formatNumber(product.variants.length)} in the shop</small>
+          </header>
+          <div className="pd-variants">
+            <div className="pd-vrow pd-vhead">
+              <span>Variant</span>
+              <span>SKU</span>
+              <span className="r">Price</span>
+              <span className="r">Stock</span>
+            </div>
+            {product.variants.slice(0, VARIANTS_SHOWN).map((v) => (
+              <div key={v.id} className="pd-vrow">
+                <span>{v.title || v.id}</span>
+                <span className="pr-muted">{v.sku || '—'}</span>
+                <span className="r num">{formatPrice(v.price, v.currency)}</span>
+                <span className={`r num${v.inventory_quantity === 0 ? ' neg' : ''}`}>
+                  {typeof v.inventory_quantity === 'number' ? formatNumber(v.inventory_quantity) : '—'}
+                </span>
+              </div>
+            ))}
+          </div>
+          {product.variants.length > VARIANTS_SHOWN && (
+            <footer className="pd-box-f">
+              <span className="pr-muted">and {formatNumber(product.variants.length - VARIANTS_SHOWN)} more</span>
+            </footer>
+          )}
+        </section>
+      )}
 
       <div className="pr-d-actions">
         <Link href={`/feed/${feedId}/mapping`} className="wl-btn-primary">

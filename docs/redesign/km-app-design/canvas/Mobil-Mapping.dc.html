@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mapping on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2743d6;text-decoration:none}a:hover{color:#1c33a8}
+</style>
+</helmet>
+<div style="width: 390px; height: 1780px; overflow: hidden; background: #f5f6fa; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #12141a; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+
+<div style="background: #ffffff; border-bottom: 1px solid #e3e6ee">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px">
+<img src="/_blob/b9afdff867b0638bdcd7d88669473eab" alt="Kompara" style="height: 20px; width: auto">
+<div style="display: flex; gap: 8px">
+<button type="button" aria-label="Search" style="width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg></button>
+<button type="button" aria-label="Notifications, 1 new" style="position: relative; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span style="position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #b3261e; color: #ffffff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">1</span></button>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 10px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5f6577; min-width: 0">
+<a href="#" style="color: #5f6577">BWH</a>
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 8px; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; font: 500 13px Inter, sans-serif; color: #12141a; white-space: nowrap"><span style="width: 16px; height: 11px; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: #4a5060; white-space: nowrap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Running</span>
+</div>
+<nav aria-label="Feed" style="display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 12px">
+<a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #5f6577; font-size: 13.5px; font-weight: 600; white-space: nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Shop</a>
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="5">
+<a href="#" style="flex: none; display: inline-flex; align-items: center; min-height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 13.5px; font-weight: 600; white-space: nowrap">{{p.label}}</a>
+</sc-for>
+</nav>
+</div>
+
+<div style="padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-family: Outfit, 'Segoe UI', sans-serif; font-weight: 600; font-size: 27px; line-height: 1.15; letter-spacing: -0.02em">Mapping</h1>
+<p style="margin: 0; font-size: 14.5px; color: #4a5060">Required fields are open. The rest are collapsed into groups. 9 of 41 fields are mapped.</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1.5px solid #d5d9e4; border-radius: 999px; background: #ffffff; color: #12141a; font: 600 13px Inter, sans-serif">Shopify fields</button>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1.5px solid #d5d9e4; border-radius: 999px; background: #ffffff; color: #12141a; font: 600 13px Inter, sans-serif"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c2541f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 3v4M21 5h-4"></path></svg>Auto-map with AI</button>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1.5px solid #d5d9e4; border-radius: 999px; background: #ffffff; color: #12141a; font: 600 13px Inter, sans-serif">Live preview</button>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1.5px solid #d5d9e4; border-radius: 999px; background: #ffffff; color: #12141a; font: 600 13px Inter, sans-serif">Show on a product</button>
+<button type="button" style="flex: 1 1 100%; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #2743d6; color: #ffffff; font: 600 14px Inter, sans-serif">Save</button>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; overflow: hidden">
+<div style="padding: 14px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #e3e6ee">
+<label style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid #d5d9e4; border-radius: 999px; box-sizing: border-box">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg>
+<input id="field-search-m" type="search" placeholder="Find a field, e.g. price" aria-label="Find a field" style="flex: 1; min-width: 0; border: 0; outline: none; font: 400 14px Inter, sans-serif; color: #12141a; background: transparent">
+</label>
+<div role="group" aria-label="Show fields" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #f5f6fa; overflow-x: auto">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{c.pressed}}" style="flex: none; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: {{c.bg}}; color: {{c.fg}}; font: 600 13px Inter, sans-serif; white-space: nowrap">{{c.label}} <span style="opacity: .7">{{c.n}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 14px 6px">
+<h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px">Required</h2>
+<span style="font-size: 13px; font-weight: 600; color: #1f7a55">8 of 8 mapped</span>
+</div>
+
+<sc-for list="{{fieldsA}}" as="f" hint-placeholder-count="5">
+<button type="button" aria-expanded="false" style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 0; border-bottom: 1px solid #eef0f5; background: #ffffff; font: inherit; color: inherit; text-align: left">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 9px; background: #eef1fd; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2743d6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">{{f.name}}</span><span style="font-size: 12.5px; color: #5f6577; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.summary}}</span></span>
+<sc-if value="{{f.rules}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 999px; background: #eef1fd; color: #1c33a8; font-size: 12px; font-weight: 600">Rules</span></sc-if>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+</sc-for>
+
+<div style="padding: 10px 14px 16px; border-bottom: 1px solid #eef0f5; background: #ffffff; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 9px; background: #eef1fd; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2743d6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg></span>
+<span style="flex: 1; font-weight: 600">availability</span>
+<button type="button" style="min-height: 34px; padding: 0 12px; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; font: 500 12.5px Inter, sans-serif; color: #4a5060">Preview</button>
+<button type="button" aria-label="Close availability" aria-expanded="true" style="width: 34px; height: 34px; padding: 0; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px">
+<span style="position: relative"><select aria-label="Type for availability" style="width: 100%; height: 44px; padding: 0 28px 0 12px; border: 1px solid #d5d9e4; border-radius: 10px; background: #ffffff; font: 500 13px Inter, sans-serif; color: #12141a; appearance: none; -webkit-appearance: none"><option>Static</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; right: 10px; top: 15px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg></span>
+<input id="availability-static-m" aria-label="Value for availability" value="in_stock" style="height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #d5d9e4; border-radius: 10px; font: 500 13px Inter, sans-serif; color: #12141a; min-width: 0">
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; font: 500 12.5px Inter, sans-serif; color: #4a5060">+ Formatting</button>
+<button type="button" style="display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: #eef1fd; font: 600 12.5px Inter, sans-serif; color: #1c33a8">Rules<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button>
+</div>
+<div style="padding: 12px; border-radius: 12px; background: #f8f9fd; border: 1px solid #eef0f5; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12.5px; font-weight: 600; color: #4a5060">Only if</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+<span style="display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; background: #eef1fd; color: #1c33a8; font-size: 13px; font-weight: 500">Stock</span>
+<span style="display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d5d9e4; background: #ffffff; font-size: 13px">is greater than</span>
+<span role="group" aria-label="Compare with" style="display: inline-flex; padding: 3px; border-radius: 999px; background: #eef0f5"><span style="padding: 5px 10px; border-radius: 999px; background: #12141a; color: #ffffff; font-size: 12px; font-weight: 600">Value</span><span style="padding: 5px 10px; border-radius: 999px; color: #4a5060; font-size: 12px; font-weight: 600">Field</span></span>
+<span style="display: inline-flex; align-items: center; height: 36px; min-width: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid #d5d9e4; background: #ffffff; font-size: 13px">0</span>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button type="button" style="min-height: 32px; padding: 0 10px; border: 1px dashed #c5cdf8; border-radius: 999px; background: transparent; font: 600 12px Inter, sans-serif; color: #2743d6">+ AND</button>
+<button type="button" style="min-height: 32px; padding: 0 10px; border: 1px dashed #c5cdf8; border-radius: 999px; background: transparent; font: 600 12px Inter, sans-serif; color: #2743d6">+ OR</button>
+<button type="button" style="min-height: 32px; padding: 0 10px; border: 1px dashed #c5cdf8; border-radius: 999px; background: transparent; font: 600 12px Inter, sans-serif; color: #2743d6">+ Else if</button>
+</div>
+<span style="font-size: 12.5px; font-weight: 600; color: #4a5060">Else</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d5d9e4; background: #ffffff; font-size: 13px">Static</span>
+<span style="display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d5d9e4; background: #ffffff; font-size: 13px">out_of_stock</span>
+</div>
+<a href="#" style="align-self: flex-end; font-size: 12.5px; font-weight: 500; color: #5f6577">Remove condition</a>
+</div>
+</div>
+
+<sc-for list="{{fieldsB}}" as="f" hint-placeholder-count="2">
+<button type="button" aria-expanded="false" style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 0; border-bottom: 1px solid #eef0f5; background: #ffffff; font: inherit; color: inherit; text-align: left">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 9px; background: #eef1fd; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2743d6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600">{{f.name}}</span><span style="font-size: 12.5px; color: #5f6577; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.summary}}</span></span>
+<sc-if value="{{f.rules}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 999px; background: #eef1fd; color: #1c33a8; font-size: 12px; font-weight: 600">Rules</span></sc-if>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+</sc-for>
+
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="8">
+<button type="button" aria-expanded="false" style="width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px; border: 0; border-top: 1px solid #eef0f5; background: #ffffff; font: inherit; color: inherit; text-align: left">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 15.5px">{{g.name}}</span><span style="font-size: 12.5px; color: #5f6577; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{g.fields}}</span></span>
+<span style="font-size: 12.5px; font-weight: 500; color: {{g.color}}; white-space: nowrap">{{g.count}}</span>
+</button>
+</sc-for>
+</section>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {
+      hash: 'M4 9h16M4 15h16M10 3L8 21M16 3l-2 18',
+      type: 'M4 7V4h16v3M9 20h6M12 4v16',
+      doc: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+      link: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+      image: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
+      euro: 'M4 10h12M4 14h9M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2'
+    };
+    const pill = (label, on) => ({ label, bg: on ? '#eef1fd' : '#ffffff', bd: on ? '#eef1fd' : '#e3e6ee', fg: on ? '#1c33a8' : '#4a5060' });
+    const chip = (label, n, on) => ({ label, n, pressed: on ? 'true' : 'false', bg: on ? '#12141a' : 'transparent', fg: on ? '#ffffff' : '#4a5060' });
+    const grp = (name, fields, count, some) => ({ name, fields, count, color: some ? '#12141a' : '#5f6577' });
+    return {
+      pills: [pill('Overview'), pill('Products'), pill('Mapping', true), pill('Include / exclude'), pill('AI Titles'), pill('Labels'), pill('Preview & export'), pill('Settings')],
+      chips: [chip('All', 41, true), chip('Not mapped', 32), chip('With rules', 3), chip('Lookup', 0), chip('AI', 0)],
+      fieldsA: [
+        { name: 'id', icon: I.hash, summary: 'Field: id' },
+        { name: 'title', icon: I.type, summary: 'Field: title' },
+        { name: 'description', icon: I.doc, summary: 'Field: body_html' },
+        { name: 'link', icon: I.link, summary: 'Field: url (full product URL)' },
+        { name: 'image_link', icon: I.image, summary: 'Field: images[0].src' }
+      ],
+      fieldsB: [
+        { name: 'price', icon: I.euro, summary: 'Combine: compare_at_price, space, Currency', rules: true },
+        { name: 'brand', icon: I.type, summary: 'Field: vendor' }
+      ],
+      groups: [
+        grp('Identifiers', 'condition, gtin, mpn, identifier_exists, item_group_id', '0 of 5'),
+        grp('Price', 'sale_price, unit pricing', '1 of 4', true),
+        grp('Product category', 'google_product_category, product_type', '0 of 2'),
+        grp('Variants', 'color, size, gender, age_group, material, pattern', '0 of 8'),
+        grp('Campaigns', 'custom_label_0 to custom_label_4, promotion_id', '0 of 6'),
+        grp('Shipping', 'shipping, shipping_label, shipping_weight', '0 of 5'),
+        grp('More images and media', 'additional_image_link, lifestyle_image_link', '0 of 3'),
+        grp('Custom fields', 'Fields outside the Google standard', 'None yet')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

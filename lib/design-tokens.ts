@@ -1,4 +1,4 @@
-// FeedFlow design tokens (Design B + Kobolt), for TypeScript call sites.
+// Design tokens (the Kompara look, as kompara.io), for TypeScript call sites.
 //
 // The source of truth is the :root block in app/globals.css. These are
 // references to those CSS variables, not copies of the values, so a token
@@ -17,6 +17,11 @@ export const colors = {
   line: 'var(--line)',
   tint: 'var(--tint)',
   tintFg: 'var(--tint-fg)',
+  peach: 'var(--peach)',
+  peachFg: 'var(--peach-fg)',
+  primary: 'var(--primary)',
+  primaryFg: 'var(--primary-fg)',
+  body: 'var(--body)',
   hi: 'var(--hi)',
   hiFg: 'var(--hi-fg)',
   hiMuted: 'var(--hi-muted)',
@@ -56,6 +61,7 @@ export const layout = {
 } as const
 
 export const typography = {
-  font: 'var(--font)',
+  font: 'var(--font)', // Inter: text, tables, numbers
+  display: 'var(--font-display)', // Outfit: headings and big figures
   code: 'var(--code)', // code/XML and API tokens only
 } as const

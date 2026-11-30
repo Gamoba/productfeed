@@ -6,6 +6,8 @@ export type IconName =
   | 'chevron' | 'chevron-down' | 'back' | 'logout' | 'check' | 'menu' | 'search'
   | 'hash' | 'link' | 'image' | 'price' | 'truck' | 'text' | 'users' | 'plus'
   | 'key' | 'building' | 'card' | 'lock' | 'bell' | 'award' | 'pulse' | 'tools' | 'account'
+  // status marks beside menu items (nav.ts NavFlag)
+  | 'refresh' | 'alert'
 
 const PATHS: Record<IconName, React.ReactNode> = {
   bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />,
@@ -139,6 +141,9 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
     </>
   ),
+  // Saved, not in the feed yet: generate it again.
+  refresh: <path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2" />,
+  alert: <path d="M12 8v5M12 16.5v.5M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />,
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />

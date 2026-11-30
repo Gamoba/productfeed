@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Products in the feed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2743d6;text-decoration:none}a:hover{color:#1c33a8}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #f5f6fa; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #12141a; font-size: 14px; line-height: 1.45">
+
+<aside style="flex: 1 1 232px; box-sizing: border-box; background: #ffffff; border-right: 1px solid #e3e6ee; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+<img src="/_blob/b9afdff867b0638bdcd7d88669473eab" alt="Kompara" style="height: 22px; width: auto; align-self: flex-start; margin: 2px 8px 4px">
+<button type="button" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 1px solid #e3e6ee; border-radius: 12px; background: #ffffff; cursor: pointer; text-align: left; font: inherit; color: inherit">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 10px; background: #eef1fd; color: #1c33a8; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">BW</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13.5px; font-weight: 600">BWH</span><span style="font-size: 12px; color: #5f6577">Shop</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; padding: 2px 10px; font-size: 13px; color: #5f6577"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Back to shop</a>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #fafbfd; border: 1px solid #eef0f5">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 10px; border: 1px solid #e3e6ee; background: #ffffff; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 15px; color: #4285f4">G</span>
+<span style="display: flex; flex-direction: column; min-width: 0">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600"><span style="width: 16px; height: 11px; flex: none; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping</span>
+<span style="font-size: 12px; color: #5f6577">Germany, Tysk - BWH</span>
+</span>
+</div>
+</div>
+<nav aria-label="Feed" style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="5">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; background: {{item.bg}}; color: {{item.fg}}; font-weight: {{item.fw}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg>
+<span style="flex: 1">{{item.label}}</span>
+<sc-if value="{{item.chev}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></sc-if>
+</a>
+</sc-for>
+</nav>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #fff1ea; color: #9a3f16; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">K</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 13.5px; font-weight: 600">Kenneth</span><span style="font-size: 12px; color: #5f6577">Gamoba, Owner</span></span>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 18px 32px 56px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 40px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5f6577">
+<a href="#" style="color: #5f6577">BWH</a>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<button type="button" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; font: 500 13px Inter, sans-serif; color: #12141a; cursor: pointer"><span style="width: 16px; height: 11px; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<span style="color: #12141a; font-weight: 500">Products</span>
+</nav>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; font-size: 13px; color: #4a5060"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Feed running</span>
+<button type="button" aria-label="Search" style="width: 38px; height: 38px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg></button>
+<button type="button" aria-label="Notifications, 1 new" style="position: relative; width: 38px; height: 38px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span style="position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #b3261e; color: #ffffff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">1</span></button>
+</div>
+</header>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 420px; min-width: 0">
+<h1 style="margin: 0; font-family: Outfit, 'Segoe UI', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em">Products</h1>
+<p style="margin: 0; font-size: 14.5px; color: #4a5060; max-width: 62ch">Everything the feed knows about each product. Search and filter the list, and click a product to expand its fields below it.</p>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+<span style="font-size: 13px; color: #5f6577">Synced today 05:59</span>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: #2743d6; color: #ffffff; font: 600 13.5px Inter, 'Segoe UI', sans-serif; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>Sync again</button>
+</div>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(27,36,72,.04), 0 8px 24px rgba(27,36,72,.04); overflow: hidden">
+<div style="padding: 16px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<label style="flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid #d5d9e4; border-radius: 999px; background: #ffffff; box-sizing: border-box">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg>
+<input id="product-search" type="search" placeholder="Search by title, vendor, handle or tags" aria-label="Search products" style="flex: 1; min-width: 0; border: 0; outline: none; font: 400 13.5px Inter, sans-serif; color: #12141a; background: transparent">
+</label>
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<span style="position: relative; flex: 0 1 170px; min-width: 140px">
+<select aria-label="{{f.aria}}" style="width: 100%; height: 40px; padding: 0 34px 0 14px; border: 1px solid #d5d9e4; border-radius: 10px; background: #ffffff; font: 500 13px Inter, sans-serif; color: #12141a; appearance: none; -webkit-appearance: none; cursor: pointer"><option>{{f.label}}</option></select>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; right: 12px; top: 13px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+</span>
+</sc-for>
+</div>
+<span style="font-size: 13px; color: #5f6577"><span style="color: #12141a; font-weight: 600; font-variant-numeric: tabular-nums">2,387</span> in the feed, <span style="color: #12141a; font-weight: 600">0</span> excluded</span>
+</div>
+<div style="overflow-x: auto; border-top: 1px solid #e3e6ee">
+<div style="min-width: 900px">
+<div style="display: grid; grid-template-columns: minmax(290px, 2.4fr) 90px minmax(230px, 2fr) 110px 64px 48px; align-items: center; padding: 10px 22px; border-bottom: 1px solid #e3e6ee; font-size: 12.5px; font-weight: 500; color: #5f6577">
+<span>Product</span><span>Status</span><span>Title in the feed</span><span style="text-align: right">Price</span><span style="text-align: right">Stock</span><span></span>
+</div>
+<sc-for list="{{products}}" as="p" hint-placeholder-count="9">
+<div style="display: grid; grid-template-columns: minmax(290px, 2.4fr) 90px minmax(230px, 2fr) 110px 64px 48px; align-items: center; padding: 10px 22px; border-bottom: 1px solid #eef0f5; font-size: 13.5px; background: {{p.rowBg}}">
+<span style="display: flex; align-items: center; gap: 12px; min-width: 0">
+<span style="width: 38px; height: 38px; flex: none; border-radius: 10px; background: #f5f6fa; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3.5c0 .6.3 1.1.7 1.5.8.7 1.3 1.7 1.3 2.8V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9.8c0-1.1.5-2.1 1.3-2.8.4-.4.7-.9.7-1.5zM8 13h8"></path></svg></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600">{{p.title}}</span><span style="font-size: 12.5px; color: #5f6577">{{p.vendor}}, {{p.id}}</span></span>
+</span>
+<span style="font-weight: 500; color: #1f7a55">In feed</span>
+<span style="color: #4a5060; padding-right: 12px">{{p.feedTitle}}</span>
+<span style="text-align: right; font-variant-numeric: tabular-nums">{{p.price}}</span>
+<span style="text-align: right; font-variant-numeric: tabular-nums">{{p.stock}}</span>
+<span style="display: flex; justify-content: flex-end"><button type="button" aria-label="Show fields for {{p.title}}" aria-expanded="{{p.expanded}}" style="width: 32px; height: 32px; padding: 0; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; color: #4a5060; display: grid; place-items: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{p.chev}}"></path></svg></button></span>
+</div>
+<sc-if value="{{p.open}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr); background: #fafbfd; border-bottom: 1px solid #e3e6ee">
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 13.5px; font-weight: 600">Title</h3>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; color: #5f6577">In the shop</span><span style="font-size: 13.5px">{{p.title}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; color: #5f6577">In the feed</span><span style="font-size: 13.5px">{{p.feedTitle}}</span></div>
+</div>
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; border-left: 1px solid #e3e6ee">
+<h3 style="margin: 0 0 4px; font-size: 13.5px; font-weight: 600">Values in the feed</h3>
+<sc-for list="{{p.values}}" as="v" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; font-size: 13px"><span style="color: #5f6577">{{v.k}}</span><span style="color: {{v.color}}; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{v.v}}</span></div>
+</sc-for>
+</div>
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; border-left: 1px solid #e3e6ee">
+<h3 style="margin: 0 0 4px; font-size: 13.5px; font-weight: 600">Metafields from the shop</h3>
+<sc-for list="{{p.metas}}" as="m" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; font-size: 13px"><span style="color: #5f6577; overflow-wrap: anywhere">{{m.k}}</span><span>{{m.v}}</span></div>
+</sc-for>
+<a href="#" style="font-size: 13px; font-weight: 600; margin-top: 2px">Show all metafields</a>
+</div>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {
+      grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+      box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+      sliders: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4',
+      chart: 'M18 20V10M12 20V4M6 20v-6',
+      gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'
+    };
+    const item = (label, icon, active, chev) => ({
+      label, icon, chev: !!chev,
+      bg: active ? '#eef1fd' : 'transparent',
+      fg: active ? '#1c33a8' : '#4a5060',
+      fw: active ? 600 : 500
+    });
+    const prod = (title, vendor, id, price, stock, feedTitle, open) => ({
+      title, vendor, id, price, stock, feedTitle: feedTitle || title, open: !!open,
+      expanded: open ? 'true' : 'false',
+      rowBg: open ? '#fafbfd' : '#ffffff',
+      chev: open ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6',
+      values: open ? [
+        { k: 'id', v: id, color: '#12141a' },
+        { k: 'title', v: title, color: '#12141a' },
+        { k: 'price', v: '105.0 EUR', color: '#12141a' },
+        { k: 'sale_price', v: 'empty', color: '#5f6577' },
+        { k: 'availability', v: 'in_stock', color: '#12141a' },
+        { k: 'brand', v: 'Fontanafredda', color: '#12141a' },
+        { k: 'description', v: 'Dolcetto di Diano d’Alba von Fontanafredda ist ein eleganter Rotwein mit frischen Noten von Kirsche und Pflaume, ausgewogen mit einer dezenten Bitterkeit.', color: '#12141a' }
+      ] : [],
+      metas: open ? [
+        { k: 'google.google_product_category', v: 'Food, Beverages & Tobacco > Beverages > Alcoholic Beverages > Wine' },
+        { k: 'Land', v: 'Italien' },
+        { k: 'Årgang', v: '1990' },
+        { k: 'Område', v: 'Diano d’Alba' },
+        { k: 'Region', v: 'Piemonte' },
+        { k: 'Drue', v: 'Dolcetto' },
+        { k: 'Producent', v: 'Fontanafredda' },
+        { k: 'Serveringstemperatur', v: '14-18' }
+      ] : []
+    });
+    return {
+      nav: [
+        item('Overview', I.grid),
+        item('Products', I.box, true),
+        item('Setup', I.sliders, false, true),
+        item('Ads', I.chart, false, true),
+        item('Settings', I.gear)
+      ],
+      filters: [
+        { label: 'Sort: Oldest first', aria: 'Sort' },
+        { label: 'Stock: All', aria: 'Stock' },
+        { label: 'Vendor: All', aria: 'Vendor' },
+        { label: 'Type: All', aria: 'Type' }
+      ],
+      products: [
+        prod('Rioja Viña Pomal 1997 schlechtes Etikett', 'Viña Pomal', '8756617019718', '92.00 EUR', 1),
+        prod('Dolcetto di Diano d’Alba 1990 Fontanafredda', 'Fontanafredda', '15418776781126', '105.00 EUR', 2, null, true),
+        prod('Barbaresco Minuto Luigi 1971', 'Minuto Luigi', '15244295143750', '140.00 EUR', 1),
+        prod('Chateau de Fieuzal 1992', 'Chateau de Fieuzal', '15264544457030', '101.50 EUR', 1),
+        prod('Barbaresco Fontanafredda 1971', 'Fontanafredda', '15310792393030', '164.00 EUR', 1),
+        prod('Dule Gabbas 2007', 'Gabbas', '15319187718470', '60.00 EUR', 4),
+        prod('Gattinara 1997 Cantina Sociale', 'Cantina Sociale di Gattinara', '9185391640902', '84.00 EUR', 2),
+        prod('Barolo Cantine villadoria 1971 Riserva Speciale', 'Cantine Madolin', '15288389140806', '215.00 EUR', 1),
+        prod('Rasteau Côtes du Rhône Villages 1999', 'Cave de Rasteau', '9245450502470', '73.50 EUR', 1, '1999 Cave de Rasteau Côtes du Rhône Rotwein')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

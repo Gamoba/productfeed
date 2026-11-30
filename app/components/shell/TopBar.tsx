@@ -1,12 +1,13 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import { Icon } from './icons'
 import { Popover } from './Popover'
-import { accountNav, shopNav, feedPageLabel, flagEmoji, isActive, samePageOnFeed, type NavLink } from './nav'
-import { isLockedLink, navFor } from './Sidebar'
+import { accountNav, shopNav, feedPageLabel, flagEmoji, isActive, samePageOnFeed, SHOP_PLACEHOLDER_PAGES, type NavLink } from './nav'
+import { isLockedLink, navFor, NavFlags } from './Sidebar'
 import { UserMenu } from './UserMenu'
 import { AttentionButton, FeedStatusPill, SearchButton } from './TopTools'
 import { ChannelIcon } from '../ChannelIcon'
@@ -17,10 +18,7 @@ export function TopBar({ shell, pathname }: { shell: Shell; pathname: string }) 
   return (
     <header className="shell-top">
       <Link href="/" className="shell-brand shell-mobile-only">
-        <span className="shell-brand-mark">
-          <Icon name="bolt" size={15} />
-        </span>
-        Kompara
+        <Image src="/kompara-logo.png" alt="Kompara" width={2400} height={540} priority />
       </Link>
 
       <Crumbs shell={shell} pathname={pathname} />
@@ -85,7 +83,9 @@ function Crumbs({ shell, pathname }: { shell: Shell; pathname: string }) {
 function shopPageLabel(pathname: string, projectId: string): string {
   const links = shopNav(projectId).flatMap((e) => (e.kind === 'group' ? e.items : [e]))
   const link = links.find((e) => isActive(pathname, e))
-  return link?.label ?? 'Feeds'
+  // Pages left out of the menu until they are built (nav.ts).
+  const hidden = SHOP_PLACEHOLDER_PAGES.find((pg) => pathname.startsWith(`/project/${projectId}/${pg.path}`))
+  return link?.label ?? hidden?.label ?? 'Feeds'
 }
 
 // The account-level page's menu label ("Agency dashboard", "Agency users").
@@ -181,6 +181,7 @@ function MobileNav({ shell, pathname }: { shell: Shell; pathname: string }) {
         ) : (
           <Link key={l.href} href={l.href} aria-current={isActive(pathname, l) ? 'page' : undefined}>
             {l.label}
+            <NavFlags flags={l.flags} />
           </Link>
         )
       )}

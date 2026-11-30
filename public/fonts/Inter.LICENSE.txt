@@ -1,0 +1,8 @@
+Inter (Inter-Latin.woff2, Inter-LatinExt.woff2)
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+Licensed under the SIL Open Font License, Version 1.1.
+The full license text is at https://openfontlicense.org
+
+The two files are the Latin and Latin Extended subsets that Google Fonts serves,
+the same files kompara.io uses, so the app and the website set text identically.

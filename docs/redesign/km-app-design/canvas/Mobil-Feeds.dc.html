@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feeds on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2743d6;text-decoration:none}a:hover{color:#1c33a8}
+</style>
+</helmet>
+<div style="width: 390px; height: 1380px; overflow: hidden; background: #f5f6fa; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #12141a; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+
+<div style="background: #ffffff; border-bottom: 1px solid #e3e6ee">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px">
+<img src="/_blob/b9afdff867b0638bdcd7d88669473eab" alt="Kompara" style="height: 20px; width: auto">
+<div style="display: flex; gap: 8px">
+<button type="button" aria-label="Search" style="width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg></button>
+<button type="button" aria-label="Notifications, 1 new" style="position: relative; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span style="position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #b3261e; color: #ffffff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">1</span></button>
+</div>
+</div>
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 6px; padding: 0 16px 10px; font-size: 13px; color: #5f6577">
+<a href="#" style="color: #5f6577">Gamoba</a>
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<a href="#" style="color: #5f6577">BWH</a>
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<span style="color: #12141a; font-weight: 500">Feeds</span>
+</nav>
+<nav aria-label="Shop" style="display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 12px">
+<a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #5f6577; font-size: 13.5px; font-weight: 600; white-space: nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>All shops</a>
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="5">
+<a href="#" style="flex: none; display: inline-flex; align-items: center; min-height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 13.5px; font-weight: 600; white-space: nowrap">{{p.label}}</a>
+</sc-for>
+</nav>
+</div>
+
+<div style="padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-family: Outfit, 'Segoe UI', sans-serif; font-weight: 600; font-size: 27px; line-height: 1.15; letter-spacing: -0.02em">Feeds</h1>
+<p style="margin: 0; font-size: 14.5px; color: #4a5060">All the shop's feeds in one list, grouped by market. Click a feed to work on that feed.</p>
+<div style="display: flex; gap: 8px; margin-top: 6px">
+<button type="button" style="flex: 1; min-height: 44px; padding: 0 14px; border: 1.5px solid #d5d9e4; border-radius: 999px; background: #ffffff; color: #12141a; font: 600 14px Inter, sans-serif">Change source</button>
+<button type="button" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: #2743d6; color: #ffffff; font: 600 14px Inter, sans-serif"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New feed</button>
+</div>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; padding: 14px; display: flex; align-items: center; gap: 12px">
+<span style="width: 38px; height: 38px; flex: none; border-radius: 11px; background: #e3f4ec; display: grid; place-items: center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 16px">BWH</span><span style="font-size: 12.5px; color: #5f6577">bottleswithhistory.myshopify.com, markets checked 20 Nov</span></span>
+<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: #4a5060; white-space: nowrap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Source OK</span>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; overflow: hidden">
+<sc-for list="{{markets}}" as="m" hint-placeholder-count="10">
+<div style="display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #fafbfd; border-bottom: 1px solid #eef0f5">
+<sc-if value="{{m.flag}}" hint-placeholder-val="{{ true }}"><span style="width: 20px; height: 14px; flex: none; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(18,20,26,.12); background: {{m.flag}}"></span></sc-if>
+<sc-if value="{{m.globe}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></sc-if>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 14px">{{m.country}}</span><span style="font-size: 12px; color: #5f6577">{{m.meta}}<sc-if value="{{m.empty}}" hint-placeholder-val="{{ true }}">. No feeds yet.</sc-if></span></span>
+<a href="#" aria-label="New feed in {{m.country}}" style="display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; font-size: 13px; font-weight: 600"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New feed</a>
+</div>
+<sc-for list="{{m.feeds}}" as="f" hint-placeholder-count="1">
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eef0f5; color: #12141a">
+<span style="width: 36px; height: 36px; flex: none; border-radius: 10px; border: 1px solid #e3e6ee; background: #ffffff; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 16px; color: #4285f4">G</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">Google Shopping <span style="font-weight: 400; color: #5f6577">{{f.name}}</span></span>
+<span style="font-size: 12.5px; color: #4a5060"><span style="color: #1f7a55; font-weight: 500">Ready</span>, {{f.products}} products, {{f.excluded}} excluded</span>
+<span style="font-size: 12px; color: #5f6577">Synced and generated {{f.when}}</span>
+</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+</a>
+</sc-for>
+</sc-for>
+</section>
+
+<p style="margin: 0; font-size: 13px; color: #5f6577">Excluded are products removed by the rules under Include / exclude. Synced is the last fetch from the source.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1380}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (label, on) => ({ label, bg: on ? '#eef1fd' : '#ffffff', bd: on ? '#eef1fd' : '#e3e6ee', fg: on ? '#1c33a8' : '#4a5060' });
+    const tri = (a, b, c, deg) => 'linear-gradient(' + (deg ? '90deg, ' : '') + a + ' 0 33.3%, ' + b + ' 33.3% 66.6%, ' + c + ' 66.6%)';
+    const cross = (fg, bg) => 'linear-gradient(' + fg + ', ' + fg + ') 6px 0/3px 100% no-repeat, linear-gradient(' + fg + ', ' + fg + ') 0 5.5px/100% 3px no-repeat, ' + bg;
+    const mk = (country, meta, flag, feeds) => ({ country, meta, flag: flag || false, globe: !flag, feeds: feeds || [], empty: !feeds });
+    const feed = (name, products, excluded, when) => ({ name, products, excluded, when });
+    return {
+      pills: [pill('Feeds', true), pill('Master fields'), pill('General performance'), pill('Tools'), pill('Account')],
+      markets: [
+        mk('Austria', 'German, EUR', tri('#c8102e', '#ffffff', '#c8102e')),
+        mk('Belgium', 'French, EUR', tri('#000000', '#fdda24', '#ef3340', true)),
+        mk('Czechia', 'Czech, CZK', 'linear-gradient(to top right, #11457e 50%, transparent 50%) 0 0/50% 50% no-repeat, linear-gradient(to bottom right, #11457e 50%, transparent 50%) 0 100%/50% 50% no-repeat, linear-gradient(#ffffff 0 50%, #d7141a 50%)', [feed('Tjekkiet - BWH', '2,327', '59', 'today 15:52')]),
+        mk('Denmark', 'Danish, DKK', cross('#ffffff', '#c8102e')),
+        mk('Finland', 'Finnish, EUR', cross('#002f6c', '#ffffff')),
+        mk('France', 'French, EUR', tri('#0055a4', '#ffffff', '#ef4135', true), [feed('FR', '2,386', '0', 'today 15:51')]),
+        mk('Germany', 'German, EUR', tri('#000000', '#dd0000', '#ffce00'), [feed('Tysk - BWH', '2,387', '0', 'today 05:59')]),
+        mk('International', 'English, EUR, 14 countries', false),
+        mk('Netherlands', 'Dutch, EUR', tri('#ae1c28', '#ffffff', '#21468b')),
+        mk('Sweden', 'Swedish, SEK', cross('#fecc02', '#006aa7'))
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

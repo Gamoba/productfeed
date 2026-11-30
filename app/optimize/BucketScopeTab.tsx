@@ -355,7 +355,7 @@ export function BucketScopeTab({
           discreet Saving…/Saved ✓ status sits top-right. */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent-ink)' }}>
+          <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--accent-ink)' }}>
             Scope
           </div>
           <h2 style={{ fontSize: '20px', fontWeight: 500, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, marginTop: '3px' }}>

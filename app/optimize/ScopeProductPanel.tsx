@@ -156,7 +156,7 @@ export function ScopeProductPanel({ feedId, bucketId }: { feedId: string; bucket
           <dl className="space-y-2.5">
             {[{ token: '__title__', label: 'Title', value: detail.current_title || '—' }, ...detail.fields].map((f) => (
               <div key={f.token}>
-                <dt style={{ fontSize: '10px', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-muted)' }}>
+                <dt style={{ fontSize: '12px', fontWeight: 500, color: 'var(--ink-muted)' }}>
                   {f.label}
                 </dt>
                 <dd style={{ fontSize: '12.5px', color: 'var(--ink)', lineHeight: 1.4, wordBreak: 'break-word', marginTop: '1px' }}>

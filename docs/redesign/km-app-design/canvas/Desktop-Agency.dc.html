@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agency dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2743d6;text-decoration:none}a:hover{color:#1c33a8}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #f5f6fa; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #12141a; font-size: 14px; line-height: 1.45">
+
+<aside style="flex: 1 1 232px; box-sizing: border-box; background: #ffffff; border-right: 1px solid #e3e6ee; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+<img src="/_blob/b9afdff867b0638bdcd7d88669473eab" alt="Kompara" style="height: 22px; width: auto; align-self: flex-start; margin: 2px 8px 4px">
+<button type="button" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 1px solid #e3e6ee; border-radius: 12px; background: #ffffff; cursor: pointer; text-align: left; font: inherit; color: inherit">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 10px; background: #eef1fd; color: #1c33a8; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">GA</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13.5px; font-weight: 600">Gamoba</span><span style="font-size: 12px; color: #5f6577">Agency account</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path></svg>
+</button>
+<nav aria-label="Agency" style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="8">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; background: {{item.bg}}; color: {{item.fg}}; font-weight: {{item.fw}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg>
+<span style="flex: 1">{{item.label}}</span>
+<sc-if value="{{item.badge}}" hint-placeholder-val="{{ false }}"><span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #fbeceb; color: #b3261e; font-size: 11.5px; font-weight: 600; display: grid; place-items: center">{{item.badge}}</span></sc-if>
+</a>
+</sc-for>
+</nav>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #fff1ea; color: #9a3f16; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">K</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 13.5px; font-weight: 600">Kenneth</span><span style="font-size: 12px; color: #5f6577">Gamoba, Owner</span></span>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 18px 32px 56px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 40px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5f6577">
+<a href="#" style="color: #5f6577">Gamoba</a>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<span style="color: #12141a; font-weight: 500">Agency dashboard</span>
+</nav>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="Search" style="width: 38px; height: 38px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg></button>
+<button type="button" aria-label="Notifications, 1 new" style="position: relative; width: 38px; height: 38px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span style="position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #b3261e; color: #ffffff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">1</span></button>
+</div>
+</header>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 420px; min-width: 0">
+<h1 style="margin: 0; font-family: Outfit, 'Segoe UI', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em">Agency dashboard</h1>
+<p style="margin: 0; font-size: 14.5px; color: #4a5060; max-width: 62ch">All the customers the agency has access to. Click a customer to open the shop and its feeds.</p>
+</div>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: #2743d6; color: #ffffff; font: 600 13.5px Inter, 'Segoe UI', sans-serif; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create customer</button>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(27,36,72,.04), 0 8px 24px rgba(27,36,72,.04); overflow: hidden">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; font-weight: 500; color: #5f6577">Customers</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 32px; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums">9</span>
+<span style="font-size: 13px; color: #5f6577">8 with live feeds</span>
+</div>
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #eef0f5">
+<span style="font-size: 13px; font-weight: 500; color: #5f6577">Total feeds</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 32px; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums">10</span>
+<span style="font-size: 13px; color: #5f6577">across customers</span>
+</div>
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #eef0f5">
+<span style="font-size: 13px; font-weight: 500; color: #5f6577">Errors needing action</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 32px; letter-spacing: -0.02em; line-height: 1.2; color: #b3261e; font-variant-numeric: tabular-nums">1</span>
+<a href="#" style="font-size: 13px; font-weight: 500">for 1 customer</a>
+</div>
+</div>
+<div style="overflow-x: auto; border-top: 1px solid #e3e6ee">
+<div style="min-width: 840px">
+<div style="display: grid; grid-template-columns: minmax(250px, 2.6fr) minmax(160px, 1.3fr) 120px 70px 70px 170px; align-items: center; padding: 10px 22px; background: #fafbfd; border-bottom: 1px solid #e3e6ee; font-size: 12.5px; font-weight: 500; color: #5f6577">
+<span>Customer</span><span>Access</span><span>Country</span><span style="text-align: right">Feeds</span><span style="text-align: right">Errors</span><span></span>
+</div>
+<sc-for list="{{customers}}" as="c" hint-placeholder-count="9">
+<div style="display: grid; grid-template-columns: minmax(250px, 2.6fr) minmax(160px, 1.3fr) 120px 70px 70px 170px; align-items: center; padding: 11px 22px; border-bottom: 1px solid #eef0f5">
+<span style="display: flex; align-items: center; gap: 12px; min-width: 0">
+<span style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: #eef1fd; color: #1c33a8; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">{{c.ini}}</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 14px">{{c.name}}</span><span style="font-size: 12.5px; color: #5f6577; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.domain}}</span></span>
+</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #4a5060">
+<sc-if value="{{c.isShopify}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"></path></svg>Shopify connected</sc-if>
+<sc-if value="{{c.isUrl}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>Feed URL</sc-if>
+<sc-if value="{{c.isNone}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; padding: 3px 10px; border-radius: 999px; background: #fbeceb; color: #b3261e; font-size: 12.5px; font-weight: 600">Not connected</span></sc-if>
+</span>
+<span style="display: flex; align-items: center; gap: 5px">
+<sc-for list="{{c.flags}}" as="f" hint-placeholder-count="1"><span title="{{f.name}}" style="width: 20px; height: 14px; flex: none; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(18,20,26,.12); background: {{f.bg}}"></span></sc-for>
+<sc-if value="{{c.noFlags}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #5f6577">Not set</span></sc-if>
+</span>
+<span style="text-align: right; font-variant-numeric: tabular-nums">{{c.feeds}}</span>
+<span style="text-align: right; font-variant-numeric: tabular-nums; color: {{c.errColor}}; font-weight: {{c.errWeight}}">{{c.errors}}</span>
+<span style="display: flex; align-items: center; justify-content: flex-end; gap: 6px">
+<a href="#" style="font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px">Open customer<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></a>
+<button type="button" aria-label="More for {{c.name}}" style="width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #5f6577; display: grid; place-items: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM19 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM5 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"></path></svg></button>
+</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<p style="margin: 0; font-size: 13px; color: #5f6577">Errors count validation errors in feeds, plus feeds whose products have not synced for more than two days. Warnings are not included.</p>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {
+      grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+      activity: 'M22 12h-4l-3 9L9 3l-3 9H2',
+      users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+      card: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 10h20',
+      key: 'M15.5 7.5l3 3L22 7l-3-3M21 2l-9.6 9.6M7.5 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11z',
+      building: 'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4',
+      award: 'M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8.21 13.89L7 23l5-3 5 3-1.21-9.12',
+      sliders: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4'
+    };
+    const item = (label, icon, active, badge) => ({
+      label, icon, badge: badge || false,
+      bg: active ? '#eef1fd' : 'transparent',
+      fg: active ? '#1c33a8' : '#4a5060',
+      fw: active ? 600 : 500
+    });
+    const F = {
+      CZ: { name: 'Czechia', bg: 'linear-gradient(to top right, #11457e 50%, transparent 50%) 0 0/50% 50% no-repeat, linear-gradient(to bottom right, #11457e 50%, transparent 50%) 0 100%/50% 50% no-repeat, linear-gradient(#ffffff 0 50%, #d7141a 50%)' },
+      DE: { name: 'Germany', bg: 'linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)' },
+      FR: { name: 'France', bg: 'linear-gradient(90deg, #0055a4 0 33.3%, #ffffff 33.3% 66.6%, #ef4135 66.6%)' },
+      DK: { name: 'Denmark', bg: 'linear-gradient(#ffffff, #ffffff) 6px 0/3px 100% no-repeat, linear-gradient(#ffffff, #ffffff) 0 5.5px/100% 3px no-repeat, #c8102e' }
+    };
+    const cust = (ini, name, domain, access, flags, feeds, errors) => ({
+      ini, name, domain, flags, feeds, errors,
+      isShopify: access === 'shopify', isUrl: access === 'url', isNone: access === 'none',
+      noFlags: flags.length === 0,
+      errColor: errors > 0 ? '#b3261e' : '#5f6577',
+      errWeight: errors > 0 ? 600 : 400
+    });
+    return {
+      nav: [
+        item('Agency dashboard', I.grid, true),
+        item('Monitoring', I.activity, false, 1),
+        item('Agency users', I.users),
+        item('Billing', I.card),
+        item('Agency access', I.key),
+        item('Connected companies', I.building),
+        item('Partner levels', I.award),
+        item('Admin', I.sliders)
+      ],
+      customers: [
+        cust('BW', 'BWH', 'bottleswithhistory.myshopify.com', 'shopify', [F.CZ, F.DE, F.FR], 3, 0),
+        cust('CD', 'Coffeetools.dk', 'coffeetools-dk.myshopify.com', 'shopify', [F.DK], 1, 0),
+        cust('VI', 'Vinnu', 'winesomm-2.myshopify.com', 'shopify', [F.DK], 1, 0),
+        cust('SO', 'Sorelle', 'sorellejewellery.myshopify.com', 'shopify', [F.DK], 1, 0),
+        cust('HO', 'HOVWDIAUDI', 'hovwdiaudi.dk', 'url', [], 1, 0),
+        cust('AQ', 'Aquatic', 'www.aquatic.dk', 'url', [], 1, 0),
+        cust('TT', 'Theis Test', 'aquatic-8ayzoyd75-vembyte.vercel.app', 'url', [], 1, 1),
+        cust('MK', 'Mkorn', 'moderne-kornbehandling.myshopify.com', 'shopify', [F.DK], 1, 0),
+        cust('GS', 'Gambora Shop (agency test)', 'Gambora', 'none', [], 0, 0)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

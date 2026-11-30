@@ -10,7 +10,7 @@ import { countryName, formatWhen, languageName } from '@/lib/formatDa'
 import { flagEmoji } from '@/app/components/shell/nav'
 import './settings.css'
 import { markFeedEdited } from '@/lib/recentEdit'
-import { refreshShell } from '@/app/components/shell/useShell'
+import { noteFeedChange, refreshShell } from '@/app/components/shell/useShell'
 
 export type ScheduleState = {
   frequency: AutoSyncFrequency
@@ -296,7 +296,10 @@ export function SettingsClient({
       // account's conversion actions, the market's label) arrives in the
       // background; the form itself is already up to date.
       if (doShop || doAds || doPerf) router.refresh()
-      if (doShop || doMode) refreshShell()
+      // The market and the level change what the feed contains: flag Settings
+      // and Overview until the feed is generated again. (noteFeedChange also
+      // reloads the shell.)
+      if (doShop || doMode) noteFeedChange(feedId, 'Settings')
       return true
     } catch (err) {
       setSaved(before.saved)

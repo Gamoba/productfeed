@@ -5,8 +5,8 @@
 @keyframes se-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .se-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 2px 2px 0; }
-.se-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
-.se-lede { font-size: 13px; color: var(--on-canvas-muted); max-width: 78ch; margin: 6px 0 0; }
+.se-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.se-lede { font-size: 14.5px; color: var(--body); max-width: 80ch; margin: 6px 0 0; }
 .se-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .se-status { font-size: 12.5px; color: var(--good); max-width: 46ch; }
 .se-status.neg { color: var(--bad); }
@@ -15,7 +15,7 @@
 .se-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .se-card { gap: 0; }
 .se-card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
-.se-card-h h3 { font-size: 14px; font-weight: 500; margin: 0; }
+.se-card-h h3 { font-size: 15px; font-weight: 600; margin: 0; }
 .se-card-h small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .se-linkbtn { border: 0; background: none; padding: 0; cursor: pointer; font-family: inherit; }
 

@@ -13,6 +13,8 @@ import { Icon, type IconName } from '../components/shell/icons'
 import { SyncProgressBar, fetchSyncStatus } from '../components/SyncProgress'
 import './overview.css'
 import { takeFeedEdited } from '@/lib/recentEdit'
+import { describeUnpublished, unpublishedTotal, type Unpublished } from '@/lib/unpublishedChanges'
+import { refreshShell, withLocalMarks } from '../components/shell/useShell'
 
 // Feed › Overview (reference: references/feed_overview.jpg). The feed's state
 // in one card, the link channels fetch it from, and a list of what to fix —
@@ -38,6 +40,7 @@ export function FeedClient({
   missingRequired,
   lastSynced,
   initialCounts,
+  initialUnpublished = [],
 }: {
   feedId: string
   channel: string
@@ -50,6 +53,8 @@ export function FeedClient({
   lastSynced: string | null
   /** The stored count, shown until the live recount arrives. */
   initialCounts?: { included: number; excluded: number } | null
+  /** Saved changes the generated feed doesn't have yet (lib/unpublishedChanges). */
+  initialUnpublished?: Unpublished
 }) {
   // Included / excluded: the stored count at once, then the live recount
   // (which also stores it for next time). null = never counted yet.
@@ -75,6 +80,15 @@ export function FeedClient({
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [isValidating, startValidating] = useTransition()
   const [validationError, setValidationError] = useState<string | null>(null)
+  const [unpublished, setUnpublished] = useState<Unpublished>(initialUnpublished)
+  // A save a moment ago may not have reached the server's count yet; the menu
+  // shows it from this tab's mark, so the Overview does too (after mount:
+  // sessionStorage isn't there on the server).
+  useEffect(() => {
+    const merged = withLocalMarks(feedId, initialCacheInfo?.generated_at ?? null, initialUnpublished)
+    if (merged.length !== initialUnpublished.length) setUnpublished(merged) // eslint-disable-line react-hooks/set-state-in-effect -- one-time read of this tab's marks
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
+  }, [feedId])
 
   async function regenerate() {
     setIsGenerating(true)
@@ -95,6 +109,9 @@ export function FeedClient({
       if (info.validation_status && info.validation_errors) {
         setValidation({ status: info.validation_status, issues: info.validation_errors, productsChecked: 0 })
       }
+      // Everything saved is in the feed now: clear the flags here and in the menu.
+      setUnpublished([])
+      refreshShell()
     } catch (err) {
       setGenerateError(err instanceof Error ? err.message : 'The feed could not be generated')
     } finally {
@@ -173,6 +190,11 @@ export function FeedClient({
             <span className="st st-off">Not generated</span>
           ) : errorCount > 0 ? (
             <span className="neg">The feed has errors</span>
+          ) : unpublished.length > 0 ? (
+            <span className="ov-pending">
+              <Icon name="refresh" size={13} />
+              Saved changes not in the feed yet
+            </span>
           ) : (
             <span className="st">The feed is running</span>
           )}
@@ -214,10 +236,17 @@ export function FeedClient({
           </Stat>
         </div>
 
-        <div className="ov-link">
-          <p className="ov-label">Feed link · use it in Merchant Center or wherever the feed is fetched from</p>
-          <FeedUrlBox feedId={feedId} />
+      </section>
+
+      {/* The page's one highlighted card: the link the customer connects with. */}
+      <section className="card ov-linkcard">
+        <div className="ov-card-h">
+          <div>
+            <h3>Feed link</h3>
+            <small>Use it in Merchant Center or wherever the feed is fetched from.</small>
+          </div>
         </div>
+        <FeedUrlBox feedId={feedId} />
       </section>
 
       <IssuesCard
@@ -231,6 +260,7 @@ export function FeedClient({
         warningCount={warningCount}
         isGenerating={isGenerating}
         onGenerate={() => void regenerate()}
+        unpublished={generated ? unpublished : []}
       />
     </div>
   )
@@ -269,7 +299,7 @@ function FeedUrlBox({ feedId }: { feedId: string }) {
     <div className="ov-url">
       <Icon name="feeds" size={16} />
       <span className="ov-url-text">{url}</span>
-      <button type="button" className="ff-btn-primary" onClick={() => void copy()}>
+      <button type="button" className="ov-copy" onClick={() => void copy()}>
         {copied ? '✓ Copied' : 'Copy link'}
       </button>
     </div>
@@ -281,6 +311,8 @@ function FeedUrlBox({ feedId }: { feedId: string }) {
 type IssueItem = {
   key: string
   icon: IconName
+  /** todo: something to do, not a fault (light blue instead of red). */
+  tone?: 'todo'
   title: string
   detail: string
   action: { label: string; href: string } | { label: string; onClick: () => void; busy?: boolean }
@@ -297,6 +329,7 @@ function IssuesCard({
   warningCount,
   isGenerating,
   onGenerate,
+  unpublished,
 }: {
   feedId: string
   generated: boolean
@@ -308,9 +341,23 @@ function IssuesCard({
   warningCount: number
   isGenerating: boolean
   onGenerate: () => void
+  unpublished: Unpublished
 }) {
   const mappingHref = `/feed/${feedId}/mapping`
   const items: IssueItem[] = []
+
+  // Saved, but channels still fetch the feed as it was last generated.
+  if (unpublished.length > 0) {
+    const n = unpublishedTotal(unpublished)
+    items.push({
+      key: 'unpublished',
+      icon: 'refresh',
+      tone: 'todo',
+      title: `${n} saved ${n === 1 ? 'change is' : 'changes are'} not in the feed yet`,
+      detail: `${describeUnpublished(unpublished)}. Channels get ${n === 1 ? 'it' : 'them'} once the feed is generated.`,
+      action: { label: isGenerating ? 'Generating…' : 'Generate feed', onClick: onGenerate, busy: isGenerating },
+    })
+  }
 
   if (!generated) {
     items.push({
@@ -400,7 +447,7 @@ function IssuesCard({
 function IssueRow({ item }: { item: IssueItem }) {
   const body = (
     <>
-      <span className="ov-ic">
+      <span className={item.tone === 'todo' ? 'ov-ic is-todo' : 'ov-ic'}>
         <Icon name={item.icon} size={14} />
       </span>
       <span className="ov-issue-text">

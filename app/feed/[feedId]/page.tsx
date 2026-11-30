@@ -4,6 +4,7 @@ import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { FeedClient } from '@/app/feed/FeedClient'
 import { REQUIRED_GOOGLE_FIELDS, type ValidationIssue, type ValidationResult } from '@/lib/feedValidator'
 import { storedCount } from '@/lib/feedCounts'
+import { loadUnpublished } from '@/lib/unpublishedChanges'
 
 // Total Google Shopping fields the mapping UI exposes ("X / TOTAL fields mapped").
 const TOTAL_GOOGLE_FIELDS = 39
@@ -55,6 +56,11 @@ export default async function FeedDetailPage({
     storedCount(db, feedId),
   ])
 
+  // Saved changes the generated XML doesn't have yet (lib/unpublishedChanges).
+  const unpublished = feed.project_id
+    ? ((await loadUnpublished(db, [{ id: feedId, projectId: feed.project_id, generatedAt: cacheInfo?.generated_at ?? null }])).get(feedId) ?? [])
+    : []
+
   const mapped = new Set(((mappedRows ?? []) as { google_field: string }[]).map((m) => m.google_field))
   const missingRequired = REQUIRED_GOOGLE_FIELDS.filter((f) => !mapped.has(f))
 
@@ -90,6 +96,7 @@ export default async function FeedDetailPage({
       missingRequired={missingRequired}
       lastSynced={(lastSyncRow?.last_synced_at as string | null) ?? null}
       initialCounts={counted ? { included: counted.included, excluded: Math.max(0, counted.active - counted.included) } : null}
+      initialUnpublished={unpublished}
     />
   )
 }

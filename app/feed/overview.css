@@ -1,38 +1,53 @@
-/* Feed › Overview (Design B + Kobolt). Reference: references/feed_overview.jpg */
+/* Feed › Overview (Kompara). Reference: the design canvas, "Overview (feed)". */
 
 /* Opacity only: an animated transform would trap position:fixed descendants. */
 .ov { display: flex; flex-direction: column; gap: 14px; animation: ov-fade .35s ease both; }
 @keyframes ov-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .ov-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 2px 2px 0; }
-.ov-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
-.ov-lede { font-size: 13px; color: var(--on-canvas-muted); max-width: 78ch; margin: 6px 0 0; }
+.ov-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.ov-lede { font-size: 14.5px; color: var(--body); max-width: 80ch; margin: 6px 0 0; }
 .ov-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .ov-card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.ov-card-h h3 { font-size: 14px; font-weight: 500; margin: 0; }
+.ov-card-h h3 { font-size: 15px; font-weight: 600; margin: 0; }
 .ov-card-h small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
 
-.ov-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ov-stat { display: flex; flex-direction: column; gap: 2px; padding: 4px 16px 6px; min-width: 0; }
+/* Saved changes the generated feed doesn't have yet: the same light blue
+   mark as beside Mapping etc. in the menu (shell.css .shell-mark.is-todo). */
+.ov-pending {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 4px 11px; border-radius: 999px; background: var(--tint); color: var(--tint-fg);
+  font-size: 13px; font-weight: 600;
+}
+
+.ov-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r-md); }
+.ov-stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; min-width: 0; }
 .ov-stat + .ov-stat { border-left: 1px solid var(--line); }
-.ov-stat:first-child { padding-left: 0; }
-.ov-stat-l { font-size: 12px; color: var(--muted); }
-.ov-stat strong { font-size: 32px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
-.ov-stat strong sub { font-size: 14px; color: var(--muted); vertical-align: baseline; letter-spacing: 0; }
+.ov-stat-l { font-size: 13px; font-weight: 500; color: var(--muted); }
+.ov-stat strong { font-family: var(--font-display); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.ov-stat strong sub { font-size: 17px; font-weight: 500; color: var(--muted); vertical-align: baseline; letter-spacing: 0; }
 .ov-stat strong.neg-num { color: var(--bad); }
-.ov-stat small { font-size: 12px; color: var(--muted); }
+.ov-stat small { font-size: 13px; color: var(--muted); }
 .ov-stat small.neg { color: var(--bad); }
 
-.ov-link { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
-.ov-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; }
+/* Feed link: navy, the page's one highlighted card (as the band on kompara.io). */
+.ov-linkcard { background: var(--hi); color: var(--hi-fg); border-color: var(--hi); }
+.ov-linkcard .ov-card-h h3 { color: var(--hi-fg); }
+.ov-linkcard .ov-card-h small { color: var(--hi-muted); font-size: 13px; }
 .ov-url {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 10px 12px; border-radius: var(--r-md);
-  border: 1px solid var(--line); background: var(--card-2);
+  padding: 10px 10px 10px 16px; border-radius: var(--r-md); background: var(--hi-2);
 }
-.ov-url > svg { color: var(--muted); flex: none; }
+.ov-url > svg { color: var(--hi-muted); flex: none; }
 .ov-url-text { flex: 1; min-width: 200px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.ov-copy {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 16px;
+  border: 0; border-radius: 999px; background: #ffffff; color: var(--primary);
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.ov-copy:hover { background: var(--tint); }
+.ov-copy:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 .ov-list { list-style: none; margin: 0; padding: 0; }
 .ov-list li + li { border-top: 1px solid var(--line); }
@@ -44,21 +59,25 @@
 .ov-issue:hover { background: var(--card-2); }
 .ov-issue:disabled { opacity: .6; cursor: progress; }
 .ov-ic {
-  width: 28px; height: 28px; border-radius: 8px; flex: none;
+  width: 34px; height: 34px; border-radius: 10px; flex: none;
   display: grid; place-items: center; background: var(--bad-bg); color: var(--bad);
 }
+.ov-ic.is-todo { background: var(--tint); color: var(--tint-fg); }
 .ov-issue-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.ov-issue-text b { font-weight: 500; font-size: 13px; }
-.ov-issue-text small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-.ov-checked { font-size: 12px; color: var(--muted); margin: 0; }
+.ov-issue-text b { font-weight: 600; font-size: 13.5px; }
+.ov-issue-text small { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.ov-checked { font-size: 12.5px; color: var(--muted); margin: 0; }
 
 .ov-banner b { font-weight: 500; }
 .ov-banner-bar { margin-top: 10px; }
 .ov-banner-ok { background: var(--good-bg); color: var(--good); }
 
 @media (max-width: 900px) {
-  .ov-stats { grid-template-columns: 1fr 1fr; row-gap: 14px; }
-  .ov-stat:nth-child(3) { border-left: 0; padding-left: 0; }
+  .ov-stats { grid-template-columns: 1fr 1fr; }
+  .ov-stat { padding: 12px 14px; }
+  .ov-stat:nth-child(3) { border-left: 0; }
+  .ov-stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .ov-copy { flex: 1 1 100%; justify-content: center; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .ov { animation: none; } }
 

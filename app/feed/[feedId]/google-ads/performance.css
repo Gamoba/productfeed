@@ -6,7 +6,7 @@
 @keyframes pf-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .pf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 2px 2px 0; }
-.pf-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.pf-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
 .pf-lede { font-size: 13px; color: var(--on-canvas-muted); max-width: 90ch; margin: 6px 0 0; }
 .pf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pf-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--chip); box-shadow: var(--shadow); }
@@ -17,7 +17,7 @@
 .pf-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .pf-stat { gap: 4px; }
 .pf-stat-l { font-size: 12px; color: var(--muted); }
-.pf-stat strong { font-size: 28px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+.pf-stat strong { font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
 .pf-stat strong.pf-bad { color: var(--bad); }
 .pf-stat small { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
 .pf-stat.hi { background: var(--hi); color: var(--hi-fg); }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ShellData } from '@/app/api/shell/route'
+import type { Unpublished, UnpublishedArea } from '@/lib/unpublishedChanges'
 import { levelFromPath, type Level } from './nav'
 
 export type Shell = {
@@ -31,6 +32,54 @@ export function refreshShell(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(SHELL_REFRESH_EVENT))
 }
 
+// The last data loaded, for noteFeedChange (called from pages, outside the hook).
+let latestData: ShellData | null = null
+
+// "Saved, not in the feed yet" from the moment a save returns. The server's
+// own figure (lib/unpublishedChanges) comes from the Activity log line the save
+// writes just after it answers, so a reload right away can miss it. The mark
+// remembers which generation it belongs to and lapses once the feed has been
+// generated again. sessionStorage: it never leaves the tab.
+const UNPUBLISHED_KEY = (feedId: string) => `ff:unpublished:${feedId}`
+type LocalMarks = { base: string; areas: UnpublishedArea[] }
+
+function readMarks(feedId: string): LocalMarks | null {
+  try {
+    const raw = sessionStorage.getItem(UNPUBLISHED_KEY(feedId))
+    return raw ? (JSON.parse(raw) as LocalMarks) : null
+  } catch {
+    return null
+  }
+}
+
+/** A save changed what the feed will contain: flag the menu now, then reload the shell. */
+export function noteFeedChange(feedId: string, area: UnpublishedArea): void {
+  const base = latestData?.feeds.find((f) => f.id === feedId)?.generatedAt ?? null
+  if (base) {
+    const prev = readMarks(feedId)
+    const areas = prev?.base === base ? prev.areas : []
+    try {
+      sessionStorage.setItem(UNPUBLISHED_KEY(feedId), JSON.stringify({ base, areas: [...new Set([...areas, area])] }))
+    } catch {
+      // Storage blocked: the menu shows it once the shell has reloaded.
+    }
+  }
+  refreshShell()
+}
+
+/** The server's unpublished changes plus this tab's fresh saves. Client-only (sessionStorage). */
+export function withLocalMarks(feedId: string, generatedAt: string | null, unpublished: Unpublished): Unpublished {
+  const marks = generatedAt ? readMarks(feedId) : null
+  if (!marks || marks.base !== generatedAt) return unpublished
+  const missing = marks.areas.filter((a) => !unpublished.some((u) => u.area === a))
+  return [...unpublished, ...missing.map((area) => ({ area, count: 1 }))]
+}
+
+/** The feed's unpublished changes: the server's count plus this tab's fresh saves. */
+export function feedUnpublished(feed: ShellData['feeds'][number]): Unpublished {
+  return withLocalMarks(feed.id, feed.generatedAt, feed.unpublished)
+}
+
 export function useShell(pathname: string): Shell {
   const [data, setData] = useState<ShellData | null>(null)
   const seq = useRef(0)
@@ -50,7 +99,10 @@ export function useShell(pathname: string): Shell {
     fetch(`/api/shell${hint}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: ShellData | null) => {
-        if (d && mine === seq.current) setData(d)
+        if (d && mine === seq.current) {
+          latestData = d
+          setData(d)
+        }
       })
       .catch(() => {
         loadedAt.current = 0

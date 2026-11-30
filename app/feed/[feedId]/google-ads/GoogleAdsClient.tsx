@@ -2123,10 +2123,8 @@ function Th({
       style={{
         padding: '10px 12px',
         textAlign: 'right',
-        fontSize: '10px',
+        fontSize: '12px',
         fontWeight: 500,
-        textTransform: 'uppercase',
-        letterSpacing: '0.08em',
         color: active ? 'var(--ink)' : 'var(--ink-muted)',
         cursor: sortable ? 'pointer' : 'default',
         whiteSpace: 'nowrap',

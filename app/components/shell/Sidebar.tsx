@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -12,21 +13,53 @@ import {
   groupIsActive,
   initials,
   isActive,
+  mergeFlags,
   ROLE_LABEL,
   shopNav,
   type NavEntry,
+  type NavFlag,
   type NavGroup,
   type NavLink,
 } from './nav'
 import { UserMenu } from './UserMenu'
 import { ChannelIcon } from '../ChannelIcon'
 import { channelOf } from '@/lib/channels'
-import type { Shell } from './useShell'
+import { feedUnpublished, type Shell } from './useShell'
 
+// The menu for the current level, with what needs a decision beside each item
+// (nav.ts NavFlag). The flags come from /api/shell.
 export function navFor(shell: Shell): NavEntry[] {
   const { level } = shell
-  if (level.kind === 'feed') return feedNav(level.feedId)
-  if (level.kind === 'shop') return shopNav(level.projectId)
+  if (level.kind === 'feed') {
+    const f = shell.feed
+    return feedNav(
+      level.feedId,
+      f
+        ? {
+            status: f.status,
+            errors: f.errors,
+            staleDays: f.staleDays,
+            syncFailed: f.syncFailed,
+            missingRequired: f.missingRequired,
+            unpublished: feedUnpublished(f),
+          }
+        : undefined
+    )
+  }
+  if (level.kind === 'shop') {
+    const feeds = shell.data?.feeds.filter((f) => f.projectId === level.projectId) ?? []
+    return shopNav(
+      level.projectId,
+      shell.data
+        ? {
+            feedsWithProblems: feeds.filter((f) => f.errors > 0 || f.staleDays !== null || f.syncFailed).length,
+            feedsUnpublished: feeds.filter((f) => f.status !== 'not_generated' && feedUnpublished(f).length > 0).length,
+            connectionError: shell.project?.connectionError,
+            pendingChanges: shell.data.attention?.pendingChanges.find((c) => c.projectId === level.projectId)?.count ?? 0,
+          }
+        : undefined
+    )
+  }
   const d = shell.data
   return accountNav({
     monitoring: monitoringCount(shell),
@@ -60,14 +93,7 @@ export const isLockedLink = (shell: Shell, href: string) => shell.data?.blocked 
 export function Sidebar({ shell, pathname }: { shell: Shell; pathname: string }) {
   const { level, project, feed, account } = shell
   const blocked = shell.data?.blocked === true
-  const brand = (
-    <>
-      <span className="shell-brand-mark">
-        <Icon name="bolt" size={15} />
-      </span>
-      Kompara
-    </>
-  )
+  const brand = <Image src="/kompara-logo.png" alt="Kompara" width={2400} height={540} priority />
 
   return (
     <aside className="shell-side" aria-label="Main menu">
@@ -156,8 +182,24 @@ function NavLinkItem({ link, pathname, locked }: { link: NavLink; pathname: stri
     >
       <Icon name={link.icon} size={15} />
       <span>{link.label}</span>
-      {!!link.badge && <span className="shell-badge">{link.badge}</span>}
+      <NavFlags flags={link.flags} />
     </Link>
+  )
+}
+
+// The marks beside a menu item: a number, or an icon when there is nothing to
+// count. The title is the tooltip; the hidden text is what a screen reader says.
+export function NavFlags({ flags }: { flags?: NavFlag[] }) {
+  if (!flags?.length) return null
+  return (
+    <span className="shell-marks">
+      {flags.map((f, i) => (
+        <span key={i} className={`shell-mark is-${f.tone}`} title={f.title}>
+          {f.count != null ? (f.count > 99 ? '99+' : f.count) : <Icon name={f.icon ?? 'alert'} size={11} />}
+          <span className="shell-sr">{f.title}</span>
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -167,7 +209,8 @@ function NavGroupItem({ group, pathname, shell }: { group: NavGroup; pathname: s
   // pins it open or shut.
   const [pinned, setPinned] = useState<boolean | null>(null)
   const open = pinned ?? active
-  const badgeSum = group.items.reduce((n, i) => n + (i.badge ?? 0), 0)
+  // A closed group shows its pages' flags, so nothing hides behind it.
+  const flags = mergeFlags(group.items.flatMap((i) => i.flags ?? []))
 
   return (
     <div className="shell-navgroup" data-open={open}>
@@ -179,7 +222,7 @@ function NavGroupItem({ group, pathname, shell }: { group: NavGroup; pathname: s
       >
         <Icon name={group.icon} size={15} />
         <span>{group.label}</span>
-        {!open && badgeSum > 0 && <span className="shell-badge">{badgeSum}</span>}
+        {!open && <NavFlags flags={flags} />}
         <Icon name="chevron" size={13} className="shell-chev" />
       </button>
       {open && (

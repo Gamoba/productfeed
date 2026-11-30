@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed overview on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2743d6;text-decoration:none}a:hover{color:#1c33a8}
+</style>
+</helmet>
+<div style="width: 390px; height: 1380px; overflow: hidden; background: #f5f6fa; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #12141a; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+
+<div style="background: #ffffff; border-bottom: 1px solid #e3e6ee">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px">
+<img src="/_blob/b9afdff867b0638bdcd7d88669473eab" alt="Kompara" style="height: 20px; width: auto">
+<div style="display: flex; gap: 8px">
+<button type="button" aria-label="Search" style="width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg></button>
+<button type="button" aria-label="Notifications, 1 new" style="position: relative; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span style="position: absolute; top: -2px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #b3261e; color: #ffffff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">1</span></button>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 10px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #5f6577; min-width: 0">
+<a href="#" style="color: #5f6577">BWH</a>
+<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 8px; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; font: 500 13px Inter, sans-serif; color: #12141a; white-space: nowrap"><span style="width: 16px; height: 11px; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: #4a5060; white-space: nowrap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Running</span>
+</div>
+<nav aria-label="Feed" style="display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 12px">
+<a href="#" style="flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #5f6577; font-size: 13.5px; font-weight: 600; white-space: nowrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Shop</a>
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="5">
+<a href="#" style="flex: none; display: inline-flex; align-items: center; min-height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid {{p.bd}}; background: {{p.bg}}; color: {{p.fg}}; font-size: 13.5px; font-weight: 600; white-space: nowrap">{{p.label}}</a>
+</sc-for>
+</nav>
+</div>
+
+<div style="padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-family: Outfit, 'Segoe UI', sans-serif; font-weight: 600; font-size: 27px; line-height: 1.15; letter-spacing: -0.02em">Overview</h1>
+<p style="margin: 0; font-size: 14.5px; color: #4a5060">Google Shopping, Germany. The feed's status, what needs fixing, and the link you connect with.</p>
+<div style="display: flex; gap: 8px; margin-top: 6px">
+<button type="button" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1.5px solid #d5d9e4; border-radius: 999px; background: #ffffff; color: #12141a; font: 600 14px Inter, sans-serif"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Run validation</button>
+<button type="button" style="flex: 1; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: #2743d6; color: #ffffff; font: 600 14px Inter, sans-serif">Generate feed</button>
+</div>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px">Feed status</h2><span style="font-size: 13px; color: #5f6577">Generated today 05:59, products synced today 05:59</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #e3e6ee; border-radius: 12px">
+<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 1px; border-bottom: 1px solid #e3e6ee"><span style="font-size: 12.5px; font-weight: 500; color: #5f6577">Products in feed</span><span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; letter-spacing: -0.02em; line-height: 1.2">2,387</span><span style="font-size: 12px; color: #5f6577">of 2,387 in the shop</span></div>
+<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 1px; border-bottom: 1px solid #e3e6ee; border-left: 1px solid #e3e6ee"><span style="font-size: 12.5px; font-weight: 500; color: #5f6577">Fields mapped</span><span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; letter-spacing: -0.02em; line-height: 1.2">9<span style="font-size: 16px; font-weight: 500; color: #5f6577; letter-spacing: 0"> / 39</span></span><span style="font-size: 12px; color: #1f7a55; font-weight: 500">All required mapped</span></div>
+<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12.5px; font-weight: 500; color: #5f6577">Excluded</span><span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; letter-spacing: -0.02em; line-height: 1.2">0</span><span style="font-size: 12px; color: #5f6577">by Include / exclude</span></div>
+<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 1px; border-left: 1px solid #e3e6ee"><span style="font-size: 12.5px; font-weight: 500; color: #5f6577">Warnings</span><span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; letter-spacing: -0.02em; line-height: 1.2">0</span><span style="font-size: 12px; color: #5f6577">0 errors</span></div>
+</div>
+</section>
+
+<section style="background: #101736; color: #ffffff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px; color: #ffffff">Feed link</h2><span style="font-size: 13px; color: #c9cee8">Use it in Merchant Center or wherever the feed is fetched from.</span></div>
+<div style="padding: 12px 14px; border-radius: 12px; background: #1e2752; font-size: 14px; font-weight: 500; overflow-wrap: anywhere">https://rankclimbr.com/api/feed/generate/3c4f4fe4-6226-4cc8-81cb-6bf527538728</div>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #ffffff; color: #2743d6; font: 600 14px Inter, sans-serif"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copy link</button>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px">Errors and warnings</h2><span style="font-size: 13px; color: #5f6577">Anything that needs fixing in the feed shows up here</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #fafbfd; border: 1px solid #eef0f5">
+<span style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: #e3f4ec; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 600">No errors</span><span style="font-size: 12.5px; color: #5f6577">Showing the last saved validation. Run validation again for a fresh result.</span></span>
+</div>
+</section>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1380}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (label, on) => ({ label, bg: on ? '#eef1fd' : '#ffffff', bd: on ? '#eef1fd' : '#e3e6ee', fg: on ? '#1c33a8' : '#4a5060' });
+    return {
+      pills: [pill('Overview', true), pill('Products'), pill('Mapping'), pill('Include / exclude'), pill('AI Titles'), pill('Labels'), pill('Preview & export'), pill('Performance'), pill('Campaigns'), pill('Wasted spend'), pill('Settings')]
+    };
+  }
+}
+</script>
+</body>
+</html>

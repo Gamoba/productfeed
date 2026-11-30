@@ -5,8 +5,8 @@
 @keyframes fl-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .fl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 2px 2px 0; }
-.fl-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin: 0; text-wrap: balance; }
-.fl-lede { font-size: 13px; color: var(--on-canvas-muted); max-width: 78ch; margin: 6px 0 0; }
+.fl-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; text-wrap: balance; }
+.fl-lede { font-size: 14.5px; color: var(--body); max-width: 80ch; margin: 6px 0 0; }
 .fl-actions { display: flex; align-items: center; gap: 10px; }
 .fl-dirty { font-size: 12.5px; color: var(--on-canvas-muted); }
 
@@ -22,7 +22,7 @@
 .fl-total { font-size: 12.5px; color: var(--on-canvas-muted); }
 
 .fl-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-.fl-card-h h3 { font-size: 14px; font-weight: 500; margin: 0; }
+.fl-card-h h3 { font-size: 15px; font-weight: 600; margin: 0; }
 .fl-card-h small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
 .fl-empty { margin: 0; font-size: 12.5px; color: var(--muted); }
 
@@ -43,7 +43,7 @@
 .fl-add:hover { text-decoration: underline; }
 
 .fl-stats { border-top: 1px solid var(--line); padding-top: 12px; transition: opacity .15s ease; }
-.fl-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; }
+.fl-label { font-size: 12.5px; font-weight: 500; color: var(--muted); margin: 0 0 6px; }
 .fl-stats dl { display: grid; grid-template-columns: 1fr auto; margin: 0; font-size: 13px; }
 .fl-stats dt, .fl-stats dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--line); }
 .fl-stats dt:first-of-type, .fl-stats dt:first-of-type + dd { border-top: 0; }
@@ -58,7 +58,7 @@
   border: 1px solid var(--line); background: var(--card); color: var(--muted);
 }
 .fl-search:focus-within { border-color: var(--accent-ink); }
-.fl-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 12.5px; color: var(--card-fg); }
+.fl-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 13.5px; color: var(--card-fg); }
 .fl-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 520px; overflow-y: auto; }
 .fl-list li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
 .fl-list li:first-child { border-top: 0; }

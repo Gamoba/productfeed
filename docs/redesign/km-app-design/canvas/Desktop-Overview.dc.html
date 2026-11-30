@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2743d6;text-decoration:none}a:hover{color:#1c33a8}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #f5f6fa; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #12141a; font-size: 14px; line-height: 1.45">
+
+<aside style="flex: 1 1 232px; box-sizing: border-box; background: #ffffff; border-right: 1px solid #e3e6ee; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+<img src="/_blob/b9afdff867b0638bdcd7d88669473eab" alt="Kompara" style="height: 22px; width: auto; align-self: flex-start; margin: 2px 8px 4px">
+<button type="button" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 1px solid #e3e6ee; border-radius: 12px; background: #ffffff; cursor: pointer; text-align: left; font: inherit; color: inherit">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 10px; background: #eef1fd; color: #1c33a8; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">BW</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13.5px; font-weight: 600">BWH</span><span style="font-size: 12px; color: #5f6577">Shop</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; padding: 2px 10px; font-size: 13px; color: #5f6577"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Back to shop</a>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #fafbfd; border: 1px solid #eef0f5">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 10px; border: 1px solid #e3e6ee; background: #ffffff; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 15px; color: #4285f4">G</span>
+<span style="display: flex; flex-direction: column; min-width: 0">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600"><span style="width: 16px; height: 11px; flex: none; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping</span>
+<span style="font-size: 12px; color: #5f6577">Germany, Tysk - BWH</span>
+</span>
+</div>
+</div>
+<nav aria-label="Feed" style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="5">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; background: {{item.bg}}; color: {{item.fg}}; font-weight: {{item.fw}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg>
+<span style="flex: 1">{{item.label}}</span>
+<sc-if value="{{item.chev}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></sc-if>
+</a>
+</sc-for>
+</nav>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 999px; background: #fff1ea; color: #9a3f16; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">K</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 13.5px; font-weight: 600">Kenneth</span><span style="font-size: 12px; color: #5f6577">Gamoba, Owner</span></span>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 18px 32px 56px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 40px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5f6577">
+<a href="#" style="color: #5f6577">BWH</a>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<button type="button" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; font: 500 13px Inter, sans-serif; color: #12141a; cursor: pointer"><span style="width: 16px; height: 11px; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<span style="color: #12141a; font-weight: 500">Overview</span>
+</nav>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; font-size: 13px; color: #4a5060"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Feed running</span>
+<button type="button" aria-label="Search" style="width: 38px; height: 38px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35"></path></svg></button>
+<button type="button" aria-label="Notifications, 1 new" style="position: relative; width: 38px; height: 38px; padding: 0; border-radius: 999px; border: 1px solid #e3e6ee; background: #ffffff; color: #4a5060; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span style="position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #b3261e; color: #ffffff; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">1</span></button>
+</div>
+</header>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 420px; min-width: 0">
+<h1 style="margin: 0; font-family: Outfit, 'Segoe UI', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em">Overview</h1>
+<p style="margin: 0; font-size: 14.5px; color: #4a5060; max-width: 62ch">Google Shopping, Germany. The feed's status, what needs fixing, and the link you connect with.</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 18px; border: 1.5px solid #d5d9e4; border-radius: 999px; background: #ffffff; color: #12141a; font: 600 13.5px Inter, 'Segoe UI', sans-serif; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Run validation</button>
+<button type="button" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: #2743d6; color: #ffffff; font: 600 13.5px Inter, 'Segoe UI', sans-serif; cursor: pointer">Generate feed</button>
+</div>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(27,36,72,.04), 0 8px 24px rgba(27,36,72,.04); padding: 20px 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 18px">Feed status</h2><span style="font-size: 13px; color: #5f6577">Generated today 05:59, products synced today 05:59</span></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #4a5060"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>The feed is running</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #e3e6ee; border-radius: 12px">
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; font-weight: 500; color: #5f6577">Products in feed</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums">2,387</span>
+<span style="font-size: 13px; color: #5f6577">of 2,387 in the shop</span>
+</div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #e3e6ee">
+<span style="font-size: 13px; font-weight: 500; color: #5f6577">Fields mapped</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums">9<span style="font-size: 17px; font-weight: 500; color: #5f6577; letter-spacing: 0"> / 39</span></span>
+<span style="font-size: 13px; color: #1f7a55; font-weight: 500">All required fields are mapped</span>
+</div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #e3e6ee">
+<span style="font-size: 13px; font-weight: 500; color: #5f6577">Excluded</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums">0</span>
+<span style="font-size: 13px; color: #5f6577">by the rules under Include / exclude</span>
+</div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #e3e6ee">
+<span style="font-size: 13px; font-weight: 500; color: #5f6577">Warnings</span>
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums">0</span>
+<span style="font-size: 13px; color: #5f6577">0 errors</span>
+</div>
+</div>
+</section>
+
+<section style="background: #101736; color: #ffffff; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 18px; color: #ffffff">Feed link</h2><span style="font-size: 13.5px; color: #c9cee8">Use it in Merchant Center or wherever the feed is fetched from.</span></div>
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 10px 10px 16px; border-radius: 12px; background: #1e2752">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9cee8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+<span style="flex: 1 1 300px; min-width: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere">https://rankclimbr.com/api/feed/generate/3c4f4fe4-6226-4cc8-81cb-6bf527538728</span>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: #ffffff; color: #2743d6; font: 600 13.5px Inter, 'Segoe UI', sans-serif; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Copy link</button>
+</div>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(27,36,72,.04), 0 8px 24px rgba(27,36,72,.04); padding: 20px 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 18px">Errors and warnings</h2><span style="font-size: 13px; color: #5f6577">Anything that needs fixing in the feed shows up here</span></div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #4a5060"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>No errors</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #fafbfd; border: 1px solid #eef0f5">
+<span style="width: 36px; height: 36px; flex: none; border-radius: 10px; background: #e3f4ec; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 600">Nothing to fix</span><span style="font-size: 13px; color: #5f6577">Showing the last saved validation. Run validation again for a fresh result.</span></span>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {
+      grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+      box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+      sliders: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4',
+      chart: 'M18 20V10M12 20V4M6 20v-6',
+      gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'
+    };
+    const item = (label, icon, active, chev) => ({
+      label, icon, chev: !!chev,
+      bg: active ? '#eef1fd' : 'transparent',
+      fg: active ? '#1c33a8' : '#4a5060',
+      fw: active ? 600 : 500
+    });
+    return {
+      nav: [
+        item('Overview', I.grid, true),
+        item('Products', I.box),
+        item('Setup', I.sliders, false, true),
+        item('Ads', I.chart, false, true),
+        item('Settings', I.gear)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

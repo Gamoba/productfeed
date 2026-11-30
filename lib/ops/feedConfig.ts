@@ -18,8 +18,9 @@ import { patternProblems, type ExtractConfig } from '@/lib/mappingExtract'
 import { assertFrequencyAllowed, LimitError } from '@/lib/ops/limits'
 
 export type OpContext = { user: User; via?: string }
-/** `upgrade`: set when a plan limit refused the change; where to upgrade. */
-export type OpResult = { error?: string; warnings?: string[]; upgrade?: string }
+/** `upgrade`: set when a plan limit refused the change; where to upgrade.
+ *  `changed`: how many things the save actually changed (0 = saved as it was). */
+export type OpResult = { error?: string; warnings?: string[]; upgrade?: string; changed?: number }
 
 export type MappingEntry = {
   google_field: string
@@ -127,7 +128,7 @@ export async function applyMappings(
     await afterResponse(() => refreshFeedCache(db, feedId))
 
     const warnings = extractWarnings(toUpsert)
-    return warnings.length > 0 ? { warnings } : {}
+    return warnings.length > 0 ? { warnings, changed: lines.length } : { changed: lines.length }
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Unknown error' }
   }

@@ -29,6 +29,8 @@ import {
   type LookupEntry,
 } from '@/lib/mappingExtract'
 import { markFeedEdited } from '@/lib/recentEdit'
+import { noteFeedChange } from '@/app/components/shell/useShell'
+import Link from 'next/link'
 import {
   createItemEvaluator,
   FEED_FIELD_PREFIX,
@@ -254,11 +256,11 @@ const sel = 'ff-select'
 const inp = 'ff-input'
 const inpSm = 'ff-input'
 const btnSm =
-  'px-2 py-1 rounded text-[11px] font-medium transition-colors border border-[var(--hairline)] bg-white text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
+  'px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors border border-[var(--hairline)] bg-white text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
 const miniSel = 'ff-select shrink-0'
 // Left-hand keyword column of a rule row (ONLY IF / ELSE IF / THEN / ELSE).
 // Fixed width so every keyword lines up down the panel.
-const condLbl = 'text-[11px] font-semibold tracking-[0.08em] text-[var(--muted)] w-16 shrink-0 pt-2'
+const condLbl = 'text-[12.5px] font-semibold text-[var(--body)] w-16 shrink-0 pt-2'
 
 // Drops one key from a mapping config. Used when a whole layer (the rule stack,
 // the filter layer) is removed — the key must disappear rather than be left as
@@ -2054,7 +2056,7 @@ function OnlyIfEditor({
     <div className="space-y-2 py-2">
 
       <ConditionRows
-        label="ONLY IF"
+        label="Only if"
         conditions={conditions}
         onChange={(next) => onChange({ ...value, conditions: next })}
         allFields={allFields}
@@ -2069,7 +2071,7 @@ function OnlyIfEditor({
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0 space-y-2">
               <ConditionRows
-                label="ELSE IF"
+                label="Else if"
                 conditions={rule.conditions}
                 onChange={(next) => patchRule(i, { conditions: next })}
                 allFields={allFields}
@@ -2136,7 +2138,7 @@ function OnlyIfEditor({
 
       <div className="border-t border-[var(--tint)] pt-2">
         <ValueSpecEditor
-          label="ELSE"
+          label="Else"
           value={elseBranch}
           onChange={(next) => onChange({ ...value, else: next })}
           allFields={allFields}
@@ -2450,7 +2452,7 @@ function TransformsEditor({
 
       {transforms.map((t, i) => (
         <div key={i} className="flex gap-2 items-start mp-cond">
-          <span className={condLbl}>THEN</span>
+          <span className={condLbl}>Then</span>
           <div
             className="shrink-0 pt-2"
             style={{ width: '128px', fontSize: '12px', color: 'var(--ink)' }}
@@ -2904,7 +2906,7 @@ function ShopifyFieldsModal({
         <div className="overflow-y-auto flex-1">
           {/* Standard fields */}
           <div className="px-6 py-2 bg-[var(--card-2)] border-b border-[var(--line)] sticky top-0 z-10">
-            <h3 className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">
+            <h3 className="text-[13px] font-semibold text-[var(--muted)]">
               Standard fields
             </h3>
           </div>
@@ -2933,7 +2935,7 @@ function ShopifyFieldsModal({
           {metafields.length > 0 && (
             <>
               <div className="px-6 py-2 bg-[var(--card-2)] border-b border-[var(--line)] sticky top-0 z-10">
-                <h3 className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">
+                <h3 className="text-[13px] font-semibold text-[var(--muted)]">
                   Metafields ({metafields.length})
                 </h3>
               </div>
@@ -4794,6 +4796,9 @@ export default function MappingClient({
 
   const [isPending, startTransition] = useTransition()
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle')
+  // Set by a save that changed something: the feed channels fetch is the
+  // previous generation until the feed is generated again on Overview.
+  const [savedNotInFeed, setSavedNotInFeed] = useState(false)
   const router = useRouter()
   const [errorMsg, setErrorMsg] = useState('')
   // Patterns the last save stored but the generator will skip. Kept until the
@@ -5114,6 +5119,12 @@ export default function MappingClient({
         setStatus('error')
       } else {
         markFeedEdited(feedId)
+        // Saved, but channels get it with the next generation: flag Mapping and
+        // Overview in the menu (lib/unpublishedChanges).
+        if (result.changed) {
+          noteFeedChange(feedId, 'Mapping')
+          setSavedNotInFeed(true)
+        }
         setSaveWarnings(result.warnings ?? [])
         setStatus('saved')
         setRemovedCustomFields([])
@@ -5175,6 +5186,15 @@ export default function MappingClient({
 
       {aiError && <p className="note warn">Couldn’t load the AI suggestions: {aiError}</p>}
       {status === 'error' && <p className="note warn">Couldn’t save the mapping: {errorMsg}</p>}
+      {savedNotInFeed && (
+        <p className="note mp-notinfeed" role="status">
+          <Icon name="refresh" size={14} />
+          <span>
+            Saved. Channels get the change when the feed is generated again.{' '}
+            <Link href={`/feed/${feedId}`}>Generate it on Overview</Link>
+          </span>
+        </p>
+      )}
       {saveWarnings.length > 0 && (
         <div className="note warn mp-warnings" role="alert">
           <div>

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product opened as a product page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2743d6;text-decoration:none}a:hover{color:#1c33a8}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #f5f6fa; font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: #12141a; font-size: 14px; line-height: 1.45">
+
+<aside style="flex: 1 1 232px; box-sizing: border-box; background: #ffffff; border-right: 1px solid #e3e6ee; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+<img src="/_blob/b9afdff867b0638bdcd7d88669473eab" alt="Kompara" style="height: 22px; width: auto; align-self: flex-start; margin: 2px 8px 4px">
+<button type="button" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 1px solid #e3e6ee; border-radius: 12px; background: #ffffff; cursor: pointer; text-align: left; font: inherit; color: inherit">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 10px; background: #eef1fd; color: #1c33a8; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 13px">BW</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13.5px; font-weight: 600">BWH</span><span style="font-size: 12px; color: #5f6577">Shop</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; padding: 2px 10px; font-size: 13px; color: #5f6577"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Back to shop</a>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #fafbfd; border: 1px solid #eef0f5">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 10px; background: #3b78e7; display: grid; place-items: center; font-family: Outfit, sans-serif; font-weight: 600; font-size: 14px; color: #ffffff">G</span>
+<span style="display: flex; flex-direction: column; min-width: 0">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600"><span style="width: 16px; height: 11px; flex: none; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping</span>
+<span style="font-size: 12px; color: #5f6577">Germany, Tysk - BWH</span>
+</span>
+</div>
+</div>
+<nav aria-label="Feed" style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="5">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; background: {{item.bg}}; color: {{item.fg}}; font-weight: {{item.fw}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.icon}}"></path></svg>
+<span style="flex: 1">{{item.label}}</span>
+<sc-if value="{{item.chev}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></sc-if>
+</a>
+</sc-for>
+</nav>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 18px 32px 56px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 40px">
+<nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5f6577">
+<a href="#" style="color: #5f6577">BWH</a>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<span style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 9px; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; font-weight: 500; color: #12141a"><span style="width: 16px; height: 11px; border-radius: 2px; background: linear-gradient(#000000 0 33.3%, #dd0000 33.3% 66.6%, #ffce00 66.6%)"></span>Google Shopping</span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8b91a3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+<span style="color: #12141a; font-weight: 500">Products</span>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #4a5060"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Feed running</span>
+</header>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 420px; min-width: 0">
+<h1 style="margin: 0; font-family: Outfit, 'Segoe UI', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em">Products</h1>
+<p style="margin: 0; font-size: 14.5px; color: #4a5060; max-width: 72ch">Everything the feed knows about each product. Search and filter the list, and click a product to open it.</p>
+</div>
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="font-size: 13px; color: #5f6577">Synced today 05:59</span>
+<button type="button" style="min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: #2743d6; color: #ffffff; font: 600 13.5px Inter, sans-serif">Sync again</button>
+</div>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 16px; box-shadow: 0 1px 2px rgba(27,36,72,.04), 0 8px 24px rgba(27,36,72,.04); overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(290px, 2.4fr) 90px minmax(230px, 2fr) 110px 64px 48px; align-items: center; padding: 10px 22px; border-bottom: 1px solid #e3e6ee; font-size: 12.5px; font-weight: 500; color: #5f6577">
+<span>Product</span><span>Status</span><span>Title in the feed</span><span style="text-align: right">Price</span><span style="text-align: right">Stock</span><span></span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(290px, 2.4fr) 90px minmax(230px, 2fr) 110px 64px 48px; align-items: center; padding: 10px 22px; border-bottom: 1px solid #eef0f5; font-size: 13.5px">
+<span style="display: flex; align-items: center; gap: 12px; min-width: 0"><span style="width: 38px; height: 38px; flex: none; border-radius: 10px; background: #f5f6fa; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3.5c0 .6.3 1.1.7 1.5.8.7 1.3 1.7 1.3 2.8V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9.8c0-1.1.5-2.1 1.3-2.8.4-.4.7-.9.7-1.5zM8 13h8"></path></svg></span><span style="display: flex; flex-direction: column"><span style="font-weight: 600">Rioja Viña Pomal 1997 schlechtes Etikett</span><span style="font-size: 12.5px; color: #5f6577">Viña Pomal, 8756617019718</span></span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #4a5060"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In feed</span>
+<span style="color: #4a5060">Rioja Viña Pomal 1997 schlechtes Etikett</span>
+<span style="text-align: right; font-variant-numeric: tabular-nums">92.00 EUR</span>
+<span style="text-align: right">1</span>
+<span style="display: flex; justify-content: flex-end"><button type="button" aria-label="Open Rioja Viña Pomal 1997" style="width: 32px; height: 32px; padding: 0; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button></span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(290px, 2.4fr) 90px minmax(230px, 2fr) 110px 64px 48px; align-items: center; padding: 10px 22px; background: #fafbfd; font-size: 13.5px">
+<span style="display: flex; align-items: center; gap: 12px; min-width: 0"><span style="width: 38px; height: 38px; flex: none; border-radius: 10px; background: #ffffff; border: 1px solid #e3e6ee; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3.5c0 .6.3 1.1.7 1.5.8.7 1.3 1.7 1.3 2.8V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9.8c0-1.1.5-2.1 1.3-2.8.4-.4.7-.9.7-1.5zM8 13h8"></path></svg></span><span style="display: flex; flex-direction: column"><span style="font-weight: 600">Dolcetto di Diano d’Alba 1990 Fontanafredda</span><span style="font-size: 12.5px; color: #5f6577">Fontanafredda, 15418776781126</span></span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #4a5060"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In feed</span>
+<span style="color: #4a5060">Dolcetto di Diano d’Alba 1990 Fontanafredda</span>
+<span style="text-align: right; font-variant-numeric: tabular-nums">105.00 EUR</span>
+<span style="text-align: right">2</span>
+<span style="display: flex; justify-content: flex-end"><button type="button" aria-label="Close Dolcetto di Diano d’Alba 1990" aria-expanded="true" style="width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: #eef1fd; color: #1c33a8; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg></button></span>
+</div>
+
+<div style="background: #fafbfd; border-bottom: 1px solid #e3e6ee; padding: 8px 22px 24px; display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; background: #ffffff; border: 1px solid #e3e6ee; border-radius: 14px; padding: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div role="img" aria-label="Product image of the bottle" style="aspect-ratio: 1 / 1; border-radius: 12px; background: #f5f6fa; display: grid; place-items: center">
+<svg width="120" height="200" viewBox="0 0 60 100" aria-hidden="true"><path d="M25 4h10v18c0 3 2 5 4 7 3 3 5 7 5 12v52a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V41c0-5 2-9 5-12 2-2 4-4 4-7z" fill="#2b2f3a"></path><rect x="24" y="2" width="12" height="8" rx="1.5" fill="#8a2432"></rect><rect x="19" y="52" width="22" height="26" rx="2" fill="#f3efe6"></rect><rect x="23" y="58" width="14" height="2.4" rx="1.2" fill="#8a2432"></rect><rect x="23" y="63" width="10" height="1.8" rx=".9" fill="#a9b0c2"></rect><rect x="23" y="67" width="12" height="1.8" rx=".9" fill="#a9b0c2"></rect></svg>
+</div>
+<span style="font-size: 12.5px; color: #5f6577">1 image in the shop</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; font-weight: 600; color: #5f6577">Fontanafredda</span>
+<h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em">Dolcetto di Diano d’Alba 1990 Fontanafredda</h2>
+</div>
+<div style="display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap">
+<span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 28px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">105.00 EUR</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: #1f7a55"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In stock, 2</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #4a5060"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In the feed</span>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+<span style="padding: 4px 10px; border-radius: 999px; background: #eef1fd; color: #1c33a8; font-size: 12.5px; font-weight: 600">Rødvin</span>
+<sc-for list="{{tags}}" as="t" hint-placeholder-count="5"><span style="padding: 3px 10px; border-radius: 999px; border: 1px solid #e3e6ee; color: #4a5060; font-size: 12.5px">{{t}}</span></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid #eef0f5">
+<span style="font-size: 12.5px; font-weight: 500; color: #5f6577">Description</span>
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #2b2f3a; max-width: 75ch">Dolcetto di Diano d’Alba von Fontanafredda ist ein eleganter Rotwein mit frischen Noten von Kirsche und Pflaume, ausgewogen mit einer dezenten Bitterkeit. Sein einladendes Bouquet zeichnet sich durch komplexe Aromen aus, die zu einem feinen und langanhaltenden Nachgeschmack führen.</p>
+<a href="#" style="font-size: 13px; font-weight: 600">Show all</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid #e3e6ee; border-radius: 12px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+<div style="padding: 10px 14px; display: flex; flex-direction: column; gap: 1px; border-left: {{f.border}}"><span style="font-size: 12px; font-weight: 500; color: #5f6577">{{f.k}}</span><span style="font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums">{{f.v}}</span></div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start">
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 14px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 14px 18px 10px">
+<h3 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px">Specifications</h3>
+<span style="font-size: 12.5px; color: #5f6577">24 metafields from the shop</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #eef0f5">
+<sc-for list="{{specs}}" as="s" hint-placeholder-count="20">
+<div style="display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 32px; padding: 4px 18px; border-bottom: 1px solid #eef0f5; border-left: {{s.border}}; font-size: 13px">
+<span style="color: #5f6577; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{s.k}}</span>
+<span style="color: {{s.color}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{s.v}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 18px">
+<span style="font-size: 12.5px; color: #5f6577">18 of 24 shown</span>
+<a href="#" style="font-size: 13px; font-weight: 600; white-space: nowrap">Show all 24</a>
+</div>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e3e6ee; border-radius: 14px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 14px 18px 10px">
+<h3 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px">In the feed</h3>
+<span style="font-size: 12.5px; color: #5f6577">9 of 39 fields mapped</span>
+</div>
+<div style="border-top: 1px solid #eef0f5">
+<sc-for list="{{feed}}" as="f" hint-placeholder-count="9">
+<div style="display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 32px; padding: 4px 18px; border-bottom: 1px solid #eef0f5; font-size: 13px">
+<span style="color: #5f6577">{{f.k}}</span>
+<span style="color: {{f.color}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.v}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 18px 16px">
+<span style="font-size: 12.5px; font-weight: 500; color: #5f6577">Not mapped yet</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{missing}}" as="m" hint-placeholder-count="5"><span style="padding: 3px 9px; border-radius: 999px; background: #f5f6fa; color: #4a5060; font-size: 12.5px">{{m}}</span></sc-for>
+<span style="padding: 3px 4px; font-size: 12.5px; color: #5f6577">and 25 more</span>
+</div>
+</div>
+</section>
+</div>
+
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<a href="#" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; background: #2743d6; color: #ffffff; font-size: 13.5px; font-weight: 600">Open in mapping</a>
+<a href="#" style="margin-left: auto; font-size: 13.5px; font-weight: 600">See the product’s figures under Performance</a>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(290px, 2.4fr) 90px minmax(230px, 2fr) 110px 64px 48px; align-items: center; padding: 10px 22px; border-bottom: 1px solid #eef0f5; font-size: 13.5px">
+<span style="display: flex; align-items: center; gap: 12px; min-width: 0"><span style="width: 38px; height: 38px; flex: none; border-radius: 10px; background: #f5f6fa; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f6577" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3.5c0 .6.3 1.1.7 1.5.8.7 1.3 1.7 1.3 2.8V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9.8c0-1.1.5-2.1 1.3-2.8.4-.4.7-.9.7-1.5zM8 13h8"></path></svg></span><span style="display: flex; flex-direction: column"><span style="font-weight: 600">Barbaresco Minuto Luigi 1971</span><span style="font-size: 12.5px; color: #5f6577">Minuto Luigi, 15244295143750</span></span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #4a5060"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1f7a55" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In feed</span>
+<span style="color: #4a5060">Barbaresco Minuto Luigi 1971</span>
+<span style="text-align: right; font-variant-numeric: tabular-nums">140.00 EUR</span>
+<span style="text-align: right">1</span>
+<span style="display: flex; justify-content: flex-end"><button type="button" aria-label="Open Barbaresco Minuto Luigi 1971" style="width: 32px; height: 32px; padding: 0; border: 1px solid #e3e6ee; border-radius: 999px; background: #ffffff; color: #4a5060; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button></span>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {
+      grid: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+      box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+      sliders: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4',
+      chart: 'M18 20V10M12 20V4M6 20v-6',
+      gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'
+    };
+    const item = (label, icon, active, chev) => ({ label, icon, chev: !!chev, bg: active ? '#eef1fd' : 'transparent', fg: active ? '#1c33a8' : '#4a5060', fw: active ? 600 : 500 });
+    const specList = [
+      ['Producent', 'Fontanafredda'], ['Årgang', '1990'],
+      ['Drue', 'Dolcetto'], ['Wine variety', 'Rød'],
+      ['Wine style', 'Still'], ['Wine sweetness', 'Tør'],
+      ['Serveringstemperatur', '14-18'], ['Allergen information', 'Sulfitter'],
+      ['Land', 'Italien'], ['Country', 'Italien'],
+      ['Region', 'Piemonte'], ['Region', 'Piedmont'],
+      ['Område', 'Diano d’Alba'], ['Område', 'Alba'],
+      ['Grape variety', 'Other'], ['Gave', '4 gift ideas, e.g. Fødselsdagsgave til 36-årig'],
+      ['google.google_product_category', 'Food, Beverages & Tobacco > Beverages > Alcoholic Beverages > Wine'], ['custom.producent.kort_beskrivelse', 'Rich text']
+    ];
+    const specs = specList.map(([k, v], i) => ({ k, v, border: i % 2 === 1 ? '1px solid #eef0f5' : '0', color: v === 'Rich text' ? '#5f6577' : '#12141a' }));
+    const fv = (k, v, muted) => ({ k, v, color: muted ? '#5f6577' : '#12141a' });
+    return {
+      nav: [item('Overview', I.grid), item('Products', I.box, true), item('Setup', I.sliders, false, true), item('Ads', I.chart, false, true), item('Settings', I.gear)],
+      tags: ['elegant', 'italiensk', 'rødvin', 'tør', 'vintage'],
+      facts: [
+        { k: 'Barcode', v: 'G-01-02-04', border: '0' },
+        { k: 'Weight', v: '0.75 kg', border: '1px solid #e3e6ee' },
+        { k: 'Status in the shop', v: 'Active', border: '1px solid #e3e6ee' },
+        { k: 'Collections', v: '33', border: '1px solid #e3e6ee' }
+      ],
+      specs,
+      feed: [
+        fv('id', '15418776781126'),
+        fv('title', 'Same as in the shop'),
+        fv('price', '105.0 EUR'),
+        fv('sale_price', 'empty', true),
+        fv('availability', 'in_stock'),
+        fv('brand', 'Fontanafredda'),
+        fv('description', 'Same as the description above'),
+        fv('link', 'The product page in the shop'),
+        fv('image_link', '1 image')
+      ],
+      missing: ['condition', 'gtin', 'mpn', 'google_product_category', 'product_type']
+    };
+  }
+}
+</script>
+</body>
+</html>

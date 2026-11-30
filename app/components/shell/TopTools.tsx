@@ -3,6 +3,8 @@
 // The top bar's right side: the feed's status pill (feed level), search
 // (⌘K / Ctrl+K: jump to a page, shop or feed) and "Needs attention" (what is
 // waiting or broken right now). All three read the shell data (/api/shell).
+// The bell carries no count: what needs a decision is flagged beside its page
+// in the menu (nav.ts NavFlag), so the number sits where it is dealt with.
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -226,12 +228,7 @@ export function AttentionButton({ shell }: { shell: Shell }) {
       align="right"
       triggerClassName="shell-iconbtn shell-toolbtn"
       className="shell-attention"
-      trigger={
-        <>
-          <Icon name="bell" size={16} />
-          {items.length > 0 && <span className="shell-badge">{items.length > 99 ? '99+' : items.length}</span>}
-        </>
-      }
+      trigger={<Icon name="bell" size={16} />}
     >
       {(close) => (
         <div className="shell-att">
