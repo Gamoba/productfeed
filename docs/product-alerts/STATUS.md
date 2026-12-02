@@ -1,0 +1,87 @@
+# Product alerts: status
+
+## Start her (2. dec. 2026, aften)
+
+Siden **Product alerts** (`/feed/[feedId]/alerts`) ligger på branchen `product-alerts` (fra origin/master 9b41b61). Den er **committet og pushet til origin/product-alerts** og ikke merget. Master = produktion, så intet er live. Kenneth godkender, før noget går videre.
+
+Status:
+
+- Koden er gennemgået af en uafhængig agent to gange (2/12), og fundene er rettet.
+- Reglerne er kørt mod de tre feeds med Google Ads (2/12, kun læsning), og grænserne er justeret ud fra resultatet (se "Kalibrering 2/12").
+- Siden er **ikke set i en browser** endnu.
+
+Designet er godkendt på canvasset "Kompara: Product alerts": https://claude.ai/artifact/VrMzHCRN4qMCoySD1v3ocX (version 1796225877-421c). Canvasset er referencen for opbygning og tekster.
+
+Næste skridt:
+
+1. Se siden i browseren på 390 px og desktop med en feed, der har Google Ads (fx "Primært produktfeed til DK"). Tjek mod canvasset.
+2. Kenneth tager stilling til de åbne punkter under "Kalibrering 2/12".
+3. Pull request mod master, når Kenneth siger til. Alt arbejde sker på en ny branch, aldrig på master/main.
+
+Kør reglerne mod rigtige feeds (kun læsning, ca. 1 til 4 sekunder pr. feed):
+
+```
+npx tsx --env-file=.env scripts/check-product-alerts.ts            (alle feeds)
+npx tsx --env-file=.env scripts/check-product-alerts.ts <feedId>   (én feed)
+```
+
+## Hvad der er bygget
+
+| Fil | Hvad |
+|---|---|
+| `lib/productAlerts.ts` | Reglerne og data til alle seks faner. Grænserne står som konstanter øverst. |
+| `app/feed/[feedId]/alerts/page.tsx` | Serverdelen: login, ejerskab, henter alle lister på én gang. `?tab=` vælger fanen. |
+| `app/feed/[feedId]/alerts/AlertsView.tsx` | Faner, chips, søgning, tabel på desktop og kort på mobil (under 820 px). |
+| `app/feed/[feedId]/alerts/alerts.css`, `loading.tsx` | Udseende og skelet. |
+| `app/feed/[feedId]/google-ads/waste/page.tsx` | Omdirigerer nu til `alerts?tab=waste`. Den gamle tabel og CSS er slettet. |
+| `app/components/shell/nav.ts` | "Product alerts" lige under Overview; Wasted spend er ude af Ads-gruppen. |
+| `docs/redesign/GUIDELINES.md` | Menubeskrivelsen er opdateret. |
+| `scripts/check-product-alerts.ts` | Læser reglerne mod rigtige feeds (kun læsning). |
+
+## Fanerne og reglerne
+
+Alle lister følger feedets niveau (Settings: pr. variant eller pr. produkt). En vare med flere vare-ID'er (ét pr. land) lægges sammen til én række; Lost visibility er dog pr. vare-ID. I et produktfeed bedømmes hele produktet (lager, pris), også når vare-ID'et indeholder et variant-ID.
+
+Hvis Google Ads-data stopper mere end 3 dage før i går (sync slået fra eller fejler), venter Lost visibility, Never shown og New, slow start på næste sync; ellers ville alle varer ligne, at Google holdt op med at vise dem. De tre andre faner skriver, hvor dataene stopper.
+
+| Fane | Regel |
+|---|---|
+| Lost visibility | Sidste 14 dage mod de 14 før, til og med i går. Mindst 100 visninger før. Gone = under 5 % tilbage. Dropping = mindst −50 % og mindst 25 procentpoint værre end hele feedet. Vare-ID'er, der ikke matcher et produkt i shoppen, tælles i fodnoten, ikke i listen. "What we know" viser kun nuværende fakta: ikke aktiv i Shopify, taget ud af en regel, udsolgt, ny AI-titel i perioden. Ellers "Check Merchant Center". |
+| Running out | Annoncekroner de sidste 14 dage og lager til 14 dage eller mindre ved det nuværende salgstempo (rød ved 7). Uden nok salg til et tempo (under 20 stk. på 90 dage): med 3 eller færre på lager og mindst ét salg i perioden. Lager, der ikke spores eller kan oversælges, er udeladt. |
+| Never shown | I feedet, på lager, udgivet for mindst 30 dage siden, 0 visninger de sidste 30 dage. Kræver 30 dages Ads-data. Tjekker stregkode (GTIN-kontrolciffer) og billeder under Googles minimum på 100 × 100 px. "Last shown" ser op til 180 dage tilbage og viser "—", hvis opslaget fejler (siden fejler ikke). |
+| New, slow start | Udgivet for 7 til 30 dage siden, på lager, med færre visninger end halvdelen af en typisk ny vare i feedet (medianen), højst 50. Med under 5 nye varer gælder 50. Varer udgivet før Ads-dataene starter, springes over. |
+| Low margin | Annoncekroner de sidste 30 dage og dækningsgrad under 30 % (rød under 20 %). Pris ex moms og kostpris fra Shopify, samme grundlag som marginkolonnen på Performance; i et produktfeed gennemsnittet over varianter med kostpris. Break-even ROAS, break-even CPC og profit efter annoncer. Returer indgår ikke (Kenneth 2/12). |
+| Wasted spend | Sidste 30 dage, pr. vare: udsolgt nu, ingen omsætning, eller (med en bruttoavance-handling) bruttoavance under annoncekroner. Samme tre regler som den gamle side, nu pr. vare. Den gamle sides periodevælger og forslagskort er væk, som på canvasset. |
+
+## Kalibrering 2/12
+
+Kørt mod de tre feeds med Google Ads. Antal rækker efter justeringen:
+
+| Feed | Lost | Running out | Never shown | New, slow | Low margin | Wasted |
+|---|---|---|---|---|---|---|
+| Primært produktfeed til DK (kaffe, produktfeed) | 4 | 3 | 49 | 0 | 7 | 10 |
+| Tysk - BWH (vin, enkeltflasker) | 1 | 79 | 115 | 48 | blokeret | blokeret |
+| Google Shopping · DK (vin) | 0 | 0 | 404 | 18 | 0 | 0 |
+
+Justeret 2/12:
+
+- Lost visibility listede 80 "Unknown item" på Google Shopping · DK og 25 på BWH (vare-ID'er uden produkt i shoppen). De står nu i fodnoten.
+- Running out listede 345 enkeltflasker på BWH, der aldrig havde solgt. Nu kræves mindst ét salg: 79.
+- New, slow start listede 140 af 157 nye varer på BWH (en typisk ny vare har 7 visninger). Grænsen følger nu feedets typiske nye vare: 48.
+
+Åbne punkter til Kenneth:
+
+- **Running out på BWH:** 79 varer med 1 til 2 flasker og 1 til 7 kr. i annoncekroner. Bør der være en minimumsgrænse for annoncekroner?
+- **Google Shopping · DK:** 6.342 kr. i annoncekroner på 30 dage gik til vare-ID'er, der ikke matcher et produkt i shoppen, og hele feedet faldt 90 % i visninger. Det ligner et ID-mønster, der ikke passer, eller en konto, der også viser en anden shops varer. Bør tjekkes uafhængigt af denne side.
+- **BWH Never shown:** 114 af 115 har en stregkode, der fejler GTIN-kontrollen. Det er sikkert interne varenumre, ikke GTIN'er. Teksten siger kun, at kontrolcifret fejler.
+- **Low margin og Wasted spend er blokeret på BWH,** fordi der ikke er valgt en omsætningshandling på Performance.
+
+## Ikke med endnu
+
+- **Rødt tal i menuen** (Gone + Running out inden for 7 dage). Udeladt, fordi det kræver hele beregningen ved hver sidevisning via `/api/shell`. Forslag: gem tallet ved den natlige sync og læs det derfra.
+- **Ændringshistorik.** Appen gemmer ikke, hvornår en regel, et custom label eller en Shopify-status ændrede sig. "What we know" viser derfor nuværende tilstand, ikke datoer som "Out of stock since 22 Nov".
+- **Merchant Center-faner** (Disapproved, Limited, Pending). Venter på en Merchant Center-forbindelse (Kenneth 2/12).
+
+## Afvigelse fra husstandarden
+
+Projektet bruger Supabase og server components i stedet for Prisma, Clerk og TanStack Query. Product alerts følger projektet.

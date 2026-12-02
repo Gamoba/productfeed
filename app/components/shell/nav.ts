@@ -94,6 +94,7 @@ export function groupIsActive(pathname: string, group: NavGroup): boolean {
 // Feed pages by sub-path, in menu order. `label` is also the breadcrumb.
 const FEED_PAGES = {
   overview: { path: '', label: 'Overview', icon: 'overview' },
+  alerts: { path: 'alerts', label: 'Product alerts', icon: 'pulse' },
   products: { path: 'products', label: 'Products', icon: 'box' },
   mapping: { path: 'mapping', label: 'Mapping', icon: 'mapping' },
   filters: { path: 'filters', label: 'Include / exclude', icon: 'filter' },
@@ -102,7 +103,6 @@ const FEED_PAGES = {
   preview: { path: 'preview', label: 'Preview & export', icon: 'eye' },
   performance: { path: 'google-ads', label: 'Performance', icon: 'chart' },
   campaigns: { path: 'google-ads/campaigns', label: 'Campaigns', icon: 'megaphone' },
-  waste: { path: 'google-ads/waste', label: 'Wasted spend', icon: 'drop' },
   settings: { path: 'settings', label: 'Settings', icon: 'settings' },
 } as const satisfies Record<string, { path: string; label: string; icon: IconName }>
 
@@ -187,6 +187,7 @@ export function feedNav(feedId: string, state?: FeedNavState): NavEntry[] {
   const link = (key: FeedPageKey) => feedLink(feedId, key, flags)
   return [
     link('overview'),
+    link('alerts'),
     link('products'),
     {
       kind: 'group',
@@ -207,7 +208,6 @@ export function feedNav(feedId: string, state?: FeedNavState): NavEntry[] {
       items: [
         link('performance'),
         link('campaigns'),
-        link('waste'),
       ],
     },
     link('settings'),

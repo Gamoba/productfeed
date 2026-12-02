@@ -1,0 +1,134 @@
+/* Feed › Product alerts. Drawn on the design canvas "Kompara: Product alerts". */
+
+/* Opacity only: an animated transform would trap position:fixed descendants. */
+.pa { display: flex; flex-direction: column; gap: 14px; animation: pa-fade .35s ease both; }
+@keyframes pa-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.pa-head { padding: 2px 2px 0; }
+.pa-head h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.pa-lede { font-size: 14.5px; color: var(--body); max-width: 80ch; margin: 6px 0 0; }
+
+/* Tabs: one white pill; the chosen tab is ink. */
+.pa-tabs {
+  display: flex; flex-wrap: wrap; align-self: flex-start; gap: 3px; padding: 4px;
+  border-radius: 999px; background: var(--card); box-shadow: var(--shadow);
+}
+.pa-tab {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 999px;
+  background: transparent; font: inherit; font-size: 12.5px; color: var(--card-fg); cursor: pointer; white-space: nowrap;
+}
+.pa-tab:hover { background: var(--card-2); }
+.pa-tab[aria-selected="true"] { background: var(--dark); color: var(--dark-fg); }
+.pa-tab-n { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pa-tab[aria-selected="true"] .pa-tab-n { color: var(--hi-muted); }
+
+.pa-panel { display: flex; flex-direction: column; gap: 14px; }
+.pa-rule { margin: 0; padding: 0 2px; font-size: 13.5px; color: var(--body); max-width: 90ch; }
+
+/* Key figures in one card, split by hairlines. */
+.pa-stats { flex-direction: row; flex-wrap: wrap; gap: 0; padding: 16px 0; }
+.pa-stats > div { flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px; padding: 2px 16px; min-width: 0; }
+.pa-stats > div + div { border-left: 1px solid var(--line); }
+.pa-stats span { font-size: 12px; color: var(--muted); }
+.pa-stats strong {
+  font-family: var(--font-display); font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.pa-stats small { font-size: 12px; color: var(--muted); }
+
+.pa-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pa-chips { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); }
+.pa-chips button {
+  padding: 5px 11px; border: 0; border-radius: 999px; background: transparent;
+  font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap;
+}
+.pa-chips button[aria-pressed="true"] { background: var(--dark); color: var(--dark-fg); }
+.pa-search {
+  margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+  width: min(360px, 100%); box-sizing: border-box; background: var(--card); box-shadow: var(--shadow); color: var(--muted);
+}
+.pa-search:focus-within { outline: 2px solid var(--accent-ink); outline-offset: 0; }
+.pa-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 13.5px; color: var(--card-fg); }
+
+.pa-card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.pa-card-h h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.pa-card-h small { font-size: 12px; color: var(--muted); }
+.pa-none { margin: 0; padding: 28px 16px; text-align: center; font-size: 13px; color: var(--muted); }
+.pa-foot { margin: 0; padding: 10px 16px; font-size: 12px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--line); }
+
+/* Colour sits in the text. */
+.pa-red { color: var(--bad); font-weight: 500; }
+.pa-stats strong.pa-red { font-weight: 600; }
+.pa-green { color: var(--good); font-weight: 500; }
+.pa-muted { color: var(--muted); }
+.pa-strong { color: var(--card-fg); font-weight: 500; }
+.pa-pill { display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pa-pill.red { background: var(--warn-bg); color: var(--warn); }
+.pa-pill.blue { background: var(--tint); color: var(--tint-fg); }
+
+/* The item: picture, title, variant and the ID Google knows it by. */
+.pa-item { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pa-thumb {
+  width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover;
+  background: var(--card-2); border: 1px solid var(--line-soft);
+}
+.pa-thumb-none { display: grid; place-items: center; color: var(--muted); }
+.pa-item-t { display: flex; flex-direction: column; min-width: 0; }
+.pa-item-t b { font-weight: 500; }
+.pa-item-t > span { color: var(--body); }
+.pa-item-t small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Desktop table */
+.pa-tablewrap { overflow-x: auto; }
+.pa-table { width: 100%; min-width: 940px; border-collapse: collapse; font-size: 12.5px; }
+.pa-table th {
+  font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: .02em;
+  text-align: left; white-space: nowrap; padding: 9px 12px; border-bottom: 1px solid var(--line);
+}
+.pa-table td { padding: 9px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.pa-table th:first-child, .pa-table td:first-child { padding-left: 16px; }
+.pa-table th:last-child, .pa-table td:last-child { padding-right: 16px; }
+.pa-table td:first-child { min-width: 260px; max-width: 380px; }
+.pa-table tbody tr:last-child td { border-bottom: 0; }
+.pa-table tbody tr:hover { background: #fafbfd; }
+.pa-table .r { text-align: right; white-space: nowrap; }
+.pa-table td.note { min-width: 220px; max-width: 320px; color: var(--body); }
+.pa-table.compact th, .pa-table.compact td { padding-left: 8px; padding-right: 8px; }
+.pa-table.compact th:first-child, .pa-table.compact td:first-child { padding-left: 16px; }
+.pa-table.compact th:last-child, .pa-table.compact td:last-child { padding-right: 16px; }
+.pa-table.compact td:first-child { min-width: 230px; }
+
+/* Phone list, shown under 820px instead of the table. */
+.pa-list { display: none; list-style: none; margin: 0; padding: 0; }
+.pa-list li { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }
+.pa-list li:last-child { border-bottom: 0; }
+.pa-list-top { display: flex; align-items: flex-start; gap: 12px; }
+.pa-list-top .pa-thumb { width: 56px; height: 56px; border-radius: 10px; }
+.pa-list-top .pa-item-t b { font-size: 13.5px; }
+.pa-list-top .pa-item-t > span { font-size: 13px; }
+.pa-list-top .pa-pill { align-self: flex-start; margin-top: 6px; }
+.pa-metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px 10px; }
+.pa-metrics > span { display: flex; flex-direction: column; min-width: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pa-metrics small { font-size: 11.5px; color: var(--muted); }
+.pa-list p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--body); }
+.pa-list p.pa-strong { color: var(--card-fg); }
+
+.pa-empty { align-items: flex-start; }
+.pa-empty h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.pa-empty p { margin: 0; font-size: 13px; color: var(--muted); max-width: 70ch; }
+
+@media (max-width: 820px) {
+  .pa-tabs { align-self: stretch; border-radius: 20px; }
+  .pa-tab { min-height: 36px; }
+  .pa-stats { flex-direction: column; padding: 6px 16px; }
+  .pa-stats > div { flex: none; padding: 10px 0; }
+  .pa-stats > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .pa-stats strong { font-size: 28px; }
+  .pa-tools { flex-direction: column; align-items: stretch; }
+  .pa-chips { display: flex; }
+  .pa-chips button { flex: 1 1 auto; min-height: 38px; font-size: 13px; }
+  .pa-search { margin-left: 0; width: 100%; min-height: 44px; padding: 7px 14px; }
+  .pa-tablewrap { display: none; }
+  .pa-list { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .pa { animation: none; } }

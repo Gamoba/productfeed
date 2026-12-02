@@ -54,7 +54,7 @@ Agency (account/login, several users)
 - In the recording, the header button "Connect shop" was questioned on this page. The page's primary action is about feeds, not about connecting shops.
 - **Per-country rules.** Some countries allow more channels or features than others; outside the EU, for example, there can be registration requirements. Build a rule table of channels or features × countries that can be extended later. Don't hard-code it in the UI.
 
-**Feed level** (sidebar: "← Tilbage til shop", a feed card such as "🇩🇪 Google Shopping · Tysk · BWH", Overview, Products, **Opsætning ▸** Mapping / Inkludér / ekskludér / AI Titles / Labels / Preview & eksport, **Annoncer ▸** Performance / Campaigns / Wasted spend, Settings)
+**Feed level** (sidebar: "← Tilbage til shop", a feed card such as "🇩🇪 Google Shopping · Tysk · BWH", Overview, Product alerts, Products, **Opsætning ▸** Mapping / Inkludér / ekskludér / AI Titles / Labels / Preview & eksport, **Annoncer ▸** Performance / Campaigns, Settings). Wasted spend is a tab on Product alerts since 2 Dec. 2026 (docs/product-alerts/STATUS.md)
 - The setup pages form a five-step flow. Each page ends with a step footer: "Trin X af 5 i opsætningen af feedet", a "Tilbage til …" button and a "Gem og videre til …" button.
 
 **Global chrome**
