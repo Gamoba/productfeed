@@ -58,7 +58,8 @@
   width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center;
   background: var(--tint); color: var(--primary);
 }
-.mp-n { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Field names wrap (at "_", else anywhere) rather than being cut off. */
+.mp-n { font-size: 14px; font-weight: 600; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
 .mp-name.off .mp-ic { background: var(--card-2); color: var(--muted); }
 .mp-name.off .mp-n { color: var(--muted); font-weight: 400; }
 .mp-ai { font-size: 10.5px; font-weight: 600; color: var(--muted); }

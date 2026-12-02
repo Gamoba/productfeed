@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { SetupStepFooter } from '@/app/components/SetupStepFooter'
-import { createContext, useContext, useEffect, useMemo, useState, useTransition } from 'react'
+import { createContext, Fragment, useContext, useEffect, useMemo, useState, useTransition } from 'react'
 import { saveMappings, type MappingEntry } from './actions'
 import {
   configTransforms,
@@ -2623,8 +2623,15 @@ function FieldRow({
               <span className="mp-ic">
                 <Icon name={fieldIcon(displayField)} size={14} />
               </span>
-              <span className="mp-n" title={displayField}>
-                {displayField}
+              <span className="mp-n">
+                {/* Break opportunities after "_" so custom_label_0 wraps as
+                    "custom_ / label_0" instead of being cut off. */}
+                {displayField.split(/(?<=_)/).map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <wbr />}
+                    {part}
+                  </Fragment>
+                ))}
               </span>
               {!state.type && REQUIRED_SET.has(field) && <span className="pill bad">Missing</span>}
               {state.type === 'AI' && <span className="mp-ai">AI</span>}
