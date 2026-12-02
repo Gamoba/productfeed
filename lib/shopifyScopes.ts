@@ -51,3 +51,19 @@ export function missingScopes(granted: string[]): MissingScope[] {
   if (granted.length === 0) return []
   return SHOPIFY_SCOPES.filter((s) => !granted.includes(s.handle))
 }
+
+// The scopes asked for when a shop connects through Shopify's approval screen
+// (OAuth). Read-only, like everything else here. Beyond SHOPIFY_SCOPES above:
+// orders and returns for the order sync, inventory and locations for stock
+// analytics (lib/shopify.ts fetchLocations), and locales for the shop's
+// languages. The same nine scopes the connected shops' tokens carry today.
+// Not read_all_orders: it needs Shopify's approval for the app, and the order
+// sync is built for the 60-day window (lib/shopifyOrders.ts).
+export const OAUTH_SCOPES: string[] = [
+  ...SHOPIFY_SCOPES.map((s) => s.handle),
+  'read_orders',
+  'read_returns',
+  'read_inventory',
+  'read_locations',
+  'read_locales',
+]

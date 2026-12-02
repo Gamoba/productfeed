@@ -73,6 +73,9 @@ export function ShopFeedsClient({
   const [missing, setMissing] = useState<MissingScope[]>([])
   const [productCount, setProductCount] = useState<number | null>(null)
   const [connectOpen, setConnectOpen] = useState(false)
+  // The outcome of approving the app in Shopify (OAuth): the callback
+  // (/api/shopify/oauth/callback) sends the user back here with it in the URL.
+  const [oauthNotice, setOauthNotice] = useState<{ ok: boolean; text: string } | null>(null)
   // undefined = closed; '' = open with no market preselected.
   const [wizardMarket, setWizardMarket] = useState<string | undefined>(undefined)
 
@@ -126,6 +129,26 @@ export function ShopFeedsClient({
       cancelled = true
     }
   }, [projectId, connected, isFeedUrl])
+
+  // Read the OAuth outcome once, then take it out of the URL so a reload
+  // doesn't show it again.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const error = q.get('shopify_error')
+    const ok = q.get('shopify_connected') === '1'
+    if (!error && !ok) return
+    const t = setTimeout(() =>
+      setOauthNotice(
+        error
+          ? { ok: false, text: error }
+          : { ok: true, text: 'Shopify approved the app. The shop is connected.' }
+      )
+    )
+    for (const k of ['shopify_error', 'shopify_connected', 'shopify_missing']) q.delete(k)
+    const rest = q.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`)
+    return () => clearTimeout(t)
+  }, [])
 
   // Missing Shopify scopes are read live (advisory; failures stay silent).
   useEffect(() => {
@@ -194,19 +217,28 @@ export function ShopFeedsClient({
         </div>
       </div>
 
-      {/* Set by sync when Shopify answers 401 (lib/sync.ts): no feed in the
-          shop can update until a new token is pasted. */}
+      {oauthNotice &&
+        (oauthNotice.ok ? (
+          <p className="note">{oauthNotice.text}</p>
+        ) : (
+          <p className="note warn">
+            <b>The shop could not be connected.</b> {oauthNotice.text}
+          </p>
+        ))}
+
+      {/* Set by sync when Shopify stops accepting the connection (lib/sync.ts):
+          no feed in the shop can update until it is reconnected. */}
       {status === 'error' && !isFeedUrl && (
         <p className="note warn">
-          <b>Shopify rejected the access token.</b> None of the shop&apos;s feeds can sync until it is
-          replaced. The app has probably been uninstalled, or the token rotated in Shopify Admin. Create a new
-          read-only token there and paste it under Change source.
+          <b>Shopify no longer accepts the connection.</b> None of the shop&apos;s feeds can sync until it is
+          reconnected. The app has probably been uninstalled from the shop, or its token or secret changed in
+          Shopify. Reconnect under Change source.
         </p>
       )}
       {!connected && status !== 'error' && (
         <p className="note">
-          Connect the shop to a source before you create feeds: a Shopify store with a read-only token or
-          a public product feed URL.
+          Connect the shop to a source before you create feeds: a Shopify store through a Shopify app, or a
+          public product feed URL.
         </p>
       )}
       {connected && isFeedUrl && productCount !== null && (

@@ -2,8 +2,14 @@
 
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { MissingScope } from '@/lib/shopifyScopes'
+import { OAUTH_SCOPES, type MissingScope } from '@/lib/shopifyScopes'
 import './connect.css'
+
+// How a Shopify shop is connected. 'app' (client ID + secret from an app made
+// in Shopify's Dev Dashboard) is the way since Shopify stopped allowing custom
+// apps in the Shopify admin. 'token' is for shops that still have a token from
+// such an app.
+type ShopifyMode = 'app' | 'token'
 
 export type ProjectSource = 'shopify' | 'feed_url'
 
@@ -22,9 +28,12 @@ export type ConnectResult = {
 // Connect a project to its product source: a Shopify store (credentials) or a
 // public product feed URL (e.g. a Google Shopping feed exported by Umbraco).
 //
-// Shopify: the access token is write-only from the client's perspective — we
-// send it once, the server probes and stores it encrypted, and it's never read
-// back. Feed URL: the server downloads the feed once to check it contains
+// Shopify: client ID + secret (or a legacy token) are write-only from the
+// client's perspective — sent once, the server gets and probes a token and
+// stores everything encrypted, and nothing is read back. When the app lives in
+// another Shopify organization than the shop, the server answers
+// `oauth_required` and the user approves the app in Shopify; Shopify then
+// returns them to the shop page via /api/shopify/oauth/callback. Feed URL: the server downloads the feed once to check it contains
 // products before saving.
 export function ProjectConnectModal({
   projectId,
@@ -46,6 +55,13 @@ export function ProjectConnectModal({
   const [source, setSource] = useState<ProjectSource>(initialSource)
   const [shopUrl, setShopUrl] = useState(initialShopUrl ?? '')
   const [token, setToken] = useState('')
+  const [shopifyMode, setShopifyMode] = useState<ShopifyMode>('app')
+  const [clientId, setClientId] = useState('')
+  const [clientSecret, setClientSecret] = useState('')
+  // Set when Shopify needs the shop to approve the app (OAuth).
+  const [authorizeUrl, setAuthorizeUrl] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const redirectUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/api/shopify/oauth/callback`
   const [feedUrl, setFeedUrl] = useState(initialFeedUrl ?? '')
   // Optional HTTP Basic Auth login for a protected feed. Write-only, like the
   // Shopify token: sent once, stored encrypted, never read back.
@@ -62,7 +78,20 @@ export function ProjectConnectModal({
 
   const canSubmit =
     !submitting &&
-    (source === 'shopify' ? shopUrl.trim() !== '' && token.trim() !== '' : feedUrl.trim() !== '')
+    (source === 'shopify'
+      ? shopUrl.trim() !== '' &&
+        (shopifyMode === 'app' ? clientId.trim() !== '' && clientSecret.trim() !== '' : token.trim() !== '')
+      : feedUrl.trim() !== '')
+
+  async function copyRedirect() {
+    try {
+      await navigator.clipboard.writeText(redirectUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1600)
+    } catch {
+      // Clipboard blocked: the URL is on screen to select by hand.
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -70,6 +99,7 @@ export function ProjectConnectModal({
     setSubmitting(true)
     setError(null)
     setWarning(null)
+    setAuthorizeUrl(null)
     try {
       if (source === 'feed_url') {
         const res = await fetch(`/api/projects/${projectId}/connect-feed`, {
@@ -108,11 +138,24 @@ export function ProjectConnectModal({
       const res = await fetch(`/api/projects/${projectId}/connect`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shop_url: shopUrl.trim(), access_token: token.trim() }),
+        body: JSON.stringify(
+          shopifyMode === 'app'
+            ? { shop_url: shopUrl.trim(), client_id: clientId.trim(), client_secret: clientSecret.trim() }
+            : { shop_url: shopUrl.trim(), access_token: token.trim() }
+        ),
       })
-      const data = (await res.json()) as Partial<ConnectResult> & { error?: string }
+      const data = (await res.json()) as Partial<ConnectResult> & {
+        error?: string
+        oauth_required?: boolean
+        authorize_url?: string
+      }
       if (!res.ok || data.error) {
         throw new Error(data.error ?? `HTTP ${res.status}`)
+      }
+      if (data.oauth_required && data.authorize_url) {
+        // Nothing is saved yet: the shop has to approve the app first.
+        setAuthorizeUrl(data.authorize_url)
+        return
       }
 
       const result: ConnectResult = {
@@ -130,7 +173,7 @@ export function ProjectConnectModal({
         // modal open so the user reads it here, where they still have the
         // Shopify app settings in mind — not later, from a feed full of IDs.
         setWarning(
-          'Connected, but the token is missing access: ' +
+          'Connected, but the app is missing access: ' +
             result.missingScopes.map((s) => `${s.handle}: ${s.impact}`).join(' ')
         )
         onConnected(result)
@@ -153,19 +196,19 @@ export function ProjectConnectModal({
           ? 'Change feed URL'
           : 'Switch to feed URL'
         : rotating
-          ? 'Change Shopify token'
+          ? 'Change Shopify connection'
           : 'Switch to Shopify'
 
   const submitLabel = submitting
     ? source === 'feed_url'
       ? 'Checking the feed…'
-      : 'Checking the token…'
+      : 'Checking with Shopify…'
     : source === 'feed_url'
       ? rotating
         ? 'Save feed URL'
         : 'Connect feed'
       : rotating
-        ? 'Change token'
+        ? 'Save connection'
         : 'Connect'
 
   // Portalled to <body> so no ancestor (a table row, an animated page) can clip
@@ -187,7 +230,7 @@ export function ProjectConnectModal({
             <div role="radiogroup" aria-label="Product source" className="pc-seg">
               <SourceOption
                 label="Shopify"
-                hint="Admin API token"
+                hint="Shopify app"
                 selected={source === 'shopify'}
                 onSelect={() => {
                   setSource('shopify')
@@ -207,37 +250,129 @@ export function ProjectConnectModal({
           </div>
 
           {source === 'shopify' ? (
-            <>
-              <p className="pc-muted">
-                We check the token against Shopify before saving it. It is stored encrypted and never shown again. Kompara
-                only reads and never changes anything in the shop.
-              </p>
-              <label className="pc-field">
-                <span>Shop URL</span>
-                <input
-                  type="text"
-                  value={shopUrl}
-                  onChange={(e) => setShopUrl(e.target.value)}
-                  placeholder="your-shop.myshopify.com"
-                  autoFocus={mode === 'connect'}
-                  className="pc-inp"
-                  required
-                />
-              </label>
-              <label className="pc-field">
-                <span>{rotating ? 'New token' : 'Admin API token'}</span>
-                <input
-                  type="password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder={rotating ? 'Paste the new token' : 'shpat_…'}
-                  autoComplete="off"
-                  autoFocus={rotating}
-                  className="pc-inp"
-                  required
-                />
-              </label>
-            </>
+            shopifyMode === 'app' ? (
+              <>
+                <p className="pc-muted">
+                  Connect through an app made in Shopify&apos;s Dev Dashboard. We check it with Shopify before saving.
+                  The secret is stored encrypted and never shown again. Kompara only reads and never changes anything
+                  in the shop.
+                </p>
+                <details className="pc-help">
+                  <summary>How to set up the app in Shopify</summary>
+                  <ol>
+                    <li>
+                      In the Dev Dashboard (dev.shopify.com), create an app. Make it in the shop&apos;s own organization
+                      if you can: then nothing more is needed. An app in another organization (e.g. your agency&apos;s)
+                      works too, but the shop has to approve it once in Shopify.
+                    </li>
+                    <li>
+                      On the app&apos;s version, choose these scopes and release it:{' '}
+                      <span className="pc-scopes">{OAUTH_SCOPES.join(', ')}</span>
+                    </li>
+                    <li>
+                      Under Allowed redirection URL(s), add:
+                      <span className="pc-copy">
+                        <span className="pc-url">{redirectUrl}</span>
+                        <button type="button" className="link" onClick={copyRedirect}>
+                          {copied ? 'Copied' : 'Copy'}
+                        </button>
+                      </span>
+                    </li>
+                    <li>Install the app on the shop, then copy the client ID and secret from the app&apos;s Settings.</li>
+                  </ol>
+                </details>
+                <label className="pc-field">
+                  <span>Shop address</span>
+                  <input
+                    type="text"
+                    value={shopUrl}
+                    onChange={(e) => setShopUrl(e.target.value)}
+                    placeholder="your-shop.myshopify.com"
+                    autoFocus={mode === 'connect'}
+                    className="pc-inp"
+                    required
+                  />
+                  <small>The myshopify.com address, not the shop&apos;s own domain.</small>
+                </label>
+                <label className="pc-field">
+                  <span>Client ID</span>
+                  <input
+                    type="text"
+                    value={clientId}
+                    onChange={(e) => setClientId(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    autoFocus={rotating}
+                    className="pc-inp"
+                    required
+                  />
+                </label>
+                <label className="pc-field">
+                  <span>Client secret</span>
+                  <input
+                    type="password"
+                    value={clientSecret}
+                    onChange={(e) => setClientSecret(e.target.value)}
+                    autoComplete="off"
+                    className="pc-inp"
+                    required
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="link pc-alt"
+                  onClick={() => {
+                    setShopifyMode('token')
+                    setError(null)
+                    setAuthorizeUrl(null)
+                  }}
+                >
+                  I have an Admin API token from an older app
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="pc-muted">
+                  For a shop that still has a custom app made in the Shopify admin. Shopify no longer lets you create
+                  those, so new connections use app credentials. The token is stored encrypted and never shown again.
+                </p>
+                <label className="pc-field">
+                  <span>Shop URL</span>
+                  <input
+                    type="text"
+                    value={shopUrl}
+                    onChange={(e) => setShopUrl(e.target.value)}
+                    placeholder="your-shop.myshopify.com"
+                    autoFocus={mode === 'connect'}
+                    className="pc-inp"
+                    required
+                  />
+                </label>
+                <label className="pc-field">
+                  <span>{rotating ? 'New token' : 'Admin API token'}</span>
+                  <input
+                    type="password"
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    placeholder={rotating ? 'Paste the new token' : 'shpat_…'}
+                    autoComplete="off"
+                    autoFocus={rotating}
+                    className="pc-inp"
+                    required
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="link pc-alt"
+                  onClick={() => {
+                    setShopifyMode('app')
+                    setError(null)
+                  }}
+                >
+                  Use app credentials instead
+                </button>
+              </>
+            )
           ) : (
             <>
               <p className="pc-muted">
@@ -296,14 +431,27 @@ export function ProjectConnectModal({
           )}
           {error && <p className="note warn">{error}</p>}
           {warning && <p className="note warn">{warning}</p>}
+          {authorizeUrl && (
+            <p className="note">
+              <b>The shop has to approve the app.</b> The app is in another Shopify organization than the shop, so
+              Shopify asks the shop to approve it once. Check that the redirect URL from step 3 is on the app&apos;s
+              version, then continue. You come back here when it&apos;s done. Nothing has been saved yet.
+            </p>
+          )}
 
           <div className="pc-foot">
             <button type="button" onClick={onClose} className="wl-btn-secondary" disabled={submitting}>
               {warning ? 'Close' : 'Cancel'}
             </button>
-            <button type="submit" disabled={!canSubmit} className="wl-btn-primary">
-              {submitLabel}
-            </button>
+            {authorizeUrl ? (
+              <a href={authorizeUrl} className="wl-btn-primary">
+                Approve in Shopify
+              </a>
+            ) : (
+              <button type="submit" disabled={!canSubmit} className="wl-btn-primary">
+                {submitLabel}
+              </button>
+            )}
           </div>
         </form>
       </div>

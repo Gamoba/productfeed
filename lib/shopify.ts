@@ -1,20 +1,35 @@
 import { readVariantStock } from '@/lib/inventoryAnalytics'
 import { AppError } from '@/lib/errors'
 
-// Shopify answered 401: the stored access token is no longer accepted — the
-// custom app was uninstalled/deleted, or its token rotated or revoked in
-// Shopify Admin. Nothing on our side can recover from this; a person has to
-// paste a new token. It is an AppError so the message reaches the UI verbatim
-// (feed settings, sync button) instead of the generic server-error text, and
-// sync uses the type to flag the project's connection as broken.
+// Shopify answered 401, or no new access token could be had: the connection no
+// longer works. A pasted token was revoked or its custom app removed; an app
+// connected by client ID and secret was uninstalled, its secret rotated, or
+// (OAuth) its refresh token ran out. Nothing on our side can recover from this;
+// a person has to reconnect. It is an AppError so the message reaches the UI
+// verbatim (feed settings, sync button) instead of the generic server-error
+// text, and sync uses the type to flag the project's connection as broken.
 export class ShopifyAuthError extends AppError {
-  constructor() {
-    super(
-      'Shopify rejected the access token (HTTP 401). The app has probably been removed, or the token rotated in Shopify Admin. Paste a new token via "Change source" on the shop page.',
-      502
-    )
+  constructor(
+    message = 'Shopify rejected the access token (HTTP 401). The app has probably been removed from the shop, or its token or secret changed in Shopify. Reconnect the shop via "Change source" on the shop page.'
+  ) {
+    super(message, 502)
     this.name = 'ShopifyAuthError'
   }
+}
+
+// Shopify answered 403 to a request with a token it otherwise accepts. Two
+// causes, and the response doesn't say which reliably: the app's IP allowlist
+// (Dev Dashboard → app → Settings) doesn't include the address the request left
+// from, or the app lacks the scope. Shopify requires an allowlist for apps
+// installed on stores outside the app's own organization (since 20 Nov 2026),
+// so for those the allowlist is the likely one. A ShopifyAuthError, so sync
+// flags the connection: nothing will work until a person changes the app.
+export function shopifyForbiddenError(body: string): ShopifyAuthError {
+  const detail = body.replace(/\s+/g, ' ').trim().slice(0, 200)
+  return new ShopifyAuthError(
+    'Shopify refused the request (HTTP 403). Most likely the app’s IP allowlist in the Dev Dashboard doesn’t include Kompara’s servers; otherwise the app is missing a scope.' +
+      (detail ? ` Shopify said: ${detail}` : '')
+  )
 }
 
 // Pin to a version Shopify still supports. 2025-07 has been retired: requests
@@ -687,6 +702,15 @@ export type ShopifyCredentials = {
   accessToken: string
 }
 
+export type ShopifyClientOptions = {
+  // Gets a new access token after Shopify answered 401 to `rejected`. Set for
+  // connections whose tokens expire (client credentials, OAuth): a sync can
+  // outlive a 1-hour token, and the cached one can be revoked early. Throws
+  // ShopifyAuthError when no new token can be had. Absent for a pasted token,
+  // which has nothing to renew from.
+  renewToken?: (rejected: string) => Promise<string>
+}
+
 // Progress of a product fetch, for the sync progress bar (lib/syncProgress.ts).
 // `details` is the long part — per-product metafields, batch by batch — so it
 // carries done/total; the other steps are single milestones.
@@ -732,7 +756,15 @@ export type ShopifyClient = {
   }>
 }
 
-export function createShopifyClient({ shopUrl, accessToken }: ShopifyCredentials): ShopifyClient {
+export function createShopifyClient(
+  { shopUrl, accessToken: initialToken }: ShopifyCredentials,
+  { renewToken }: ShopifyClientOptions = {}
+): ShopifyClient {
+  let accessToken = initialToken
+  // One renewal in flight at a time, shared by the parallel batch requests
+  // that all hit the same expired token.
+  let renewing: Promise<string> | null = null
+
   function shopifyUrl(path: string): string {
     return `https://${shopUrl}/admin/api/${API_VERSION}${path}`
   }
@@ -744,11 +776,26 @@ export function createShopifyClient({ shopUrl, accessToken }: ShopifyCredentials
     }
   }
 
+  // fetch with the current token. On a 401 with a renewable connection, gets a
+  // new token once and repeats the request; a second 401 is returned as is.
+  async function authorizedFetch(url: string, init: { method?: string; body?: string } = {}) {
+    const sentWith = accessToken
+    const res = await fetch(url, { ...init, headers: shopifyHeaders() })
+    if (res.status !== 401 || !renewToken) return res
+    if (accessToken === sentWith) {
+      renewing ??= renewToken(sentWith).finally(() => {
+        renewing = null
+      })
+      accessToken = await renewing
+    }
+    return fetch(url, { ...init, headers: shopifyHeaders() })
+  }
+
   async function restGet(url: string): Promise<{ json: Record<string, unknown>; link: string }> {
     const MAX_RETRIES = 4
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      const res = await fetch(url, { headers: shopifyHeaders() })
+      const res = await authorizedFetch(url)
 
       if (res.status === 429) {
         if (attempt < MAX_RETRIES) {
@@ -761,6 +808,7 @@ export function createShopifyClient({ shopUrl, accessToken }: ShopifyCredentials
       }
 
       if (res.status === 401) throw new ShopifyAuthError()
+      if (res.status === 403) throw shopifyForbiddenError(await res.text().catch(() => ''))
 
       if (!res.ok) {
         const body = await res.text().catch(() => '')
@@ -804,9 +852,8 @@ export function createShopifyClient({ shopUrl, accessToken }: ShopifyCredentials
     const MAX_RETRIES = 4
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      const res = await fetch(shopifyUrl('/graphql.json'), {
+      const res = await authorizedFetch(shopifyUrl('/graphql.json'), {
         method: 'POST',
-        headers: shopifyHeaders(),
         body: JSON.stringify({ query, variables }),
       })
 
@@ -820,6 +867,7 @@ export function createShopifyClient({ shopUrl, accessToken }: ShopifyCredentials
       }
 
       if (res.status === 401) throw new ShopifyAuthError()
+      if (res.status === 403) throw shopifyForbiddenError(await res.text().catch(() => ''))
       if (!res.ok) throw new Error(`Shopify GraphQL ${res.status}`)
       const json = await res.json()
       if (json.errors?.length) {
@@ -1386,9 +1434,8 @@ export function createShopifyClient({ shopUrl, accessToken }: ShopifyCredentials
 
     let res: Response
     try {
-      res = await fetch(url, {
+      res = await authorizedFetch(url, {
         method: 'POST',
-        headers: shopifyHeaders(),
         body: JSON.stringify({ query: MARKETS_QUERY }),
       })
     } catch (err) {
@@ -1540,9 +1587,8 @@ export function createShopifyClient({ shopUrl, accessToken }: ShopifyCredentials
       }
     }`
 
-    const res = await fetch(url, {
+    const res = await authorizedFetch(url, {
       method: 'POST',
-      headers: shopifyHeaders(),
       body: JSON.stringify({ query }),
     })
     const body = await res.text()

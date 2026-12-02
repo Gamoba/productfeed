@@ -82,7 +82,7 @@ export function ConnectionsClient({ initial }: { initial: ConnectionsState }) {
       if (name === 'Shopify') {
         if (s.source === 'shopify' && sourceBad) return { name, group, tone: 'bad', status: 'Connection failing', action: { label: 'Reconnect', onClick: () => setConnect('shopify') } }
         if (shopifyOn)
-          return { name, group, tone: 'on', status: `${s.shopUrl ?? 'Connected'}${s.lastVerifiedAt ? ` · checked ${formatWhen(s.lastVerifiedAt)}` : ''}`, action: { label: 'Change token', onClick: () => setConnect('shopify') } }
+          return { name, group, tone: 'on', status: `${s.shopUrl ?? 'Connected'}${s.lastVerifiedAt ? ` · checked ${formatWhen(s.lastVerifiedAt)}` : ''}`, action: { label: 'Change connection', onClick: () => setConnect('shopify') } }
         return { name, group, tone: 'avail', status: s.source === 'feed_url' ? 'Replaces feed URL as source' : 'Not connected', action: { label: 'Connect', onClick: () => setConnect('shopify') } }
       }
       if (name === 'Feed URL (XML)') {

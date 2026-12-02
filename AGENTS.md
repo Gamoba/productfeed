@@ -38,6 +38,16 @@ AES-256-GCM-encrypted access token (`access_token_ciphertext` / `_iv` / `_tag`).
 Credentials are **never** read from env at runtime and **never** stored in
 plaintext.
 
+Since migration 069 (2 Dec 2026) new connections use an app from Shopify's Dev
+Dashboard: the project stores its client ID and encrypted client secret, and
+`shopify_auth_method` says how tokens are obtained (`lib/shopifyAuth.ts`):
+`client_credentials` (app in the shop's own organization, 24-hour tokens) or
+`oauth` (app in another organization; 1-hour token plus a rotating refresh
+token, refreshed by one worker at a time). `access_token` is a pasted token
+from an admin-created app, which Shopify no longer lets anyone create. The
+token endpoint POST (`/admin/oauth/access_token`) is the one non-GraphQL POST
+allowed, only in `lib/shopifyAuth.ts`; it issues tokens and writes nothing.
+
 - Build a Shopify client only via `createShopifyClientForProject(db, projectId)`
   (`lib/projectShopify.ts`), which decrypts the token with `TOKEN_ENCRYPTION_KEY`
   (`lib/crypto.ts`) at call time. `lib/shopify.ts` is a credentials-agnostic

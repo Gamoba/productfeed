@@ -2,6 +2,7 @@
 .pc-overlay {
   position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center;
   padding: 80px 16px; background: rgba(10, 14, 8, .45); text-align: left; white-space: normal; cursor: default;
+  overflow-y: auto; overscroll-behavior: contain;
 }
 .pc-dlg {
   width: 100%; max-width: 460px; padding: 18px; background: var(--card); color: var(--card-fg);
@@ -32,3 +33,20 @@
 .pc-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 @media (max-width: 480px) { .pc-two { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pc-dlg { animation: none; } }
+
+/* Shopify app setup steps (Dev Dashboard), folded away by default. */
+.pc-help { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 12px; background: var(--card-2); }
+.pc-help summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--accent-ink); }
+.pc-help summary:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
+.pc-help ol { margin: 8px 0 2px; padding-left: 18px; list-style: decimal; font-size: 12.5px; color: var(--body); line-height: 1.5; }
+.pc-help li + li { margin-top: 6px; }
+.pc-scopes { color: var(--card-fg); overflow-wrap: anywhere; }
+.pc-copy { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.pc-url {
+  flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card);
+  color: var(--card-fg); overflow-wrap: anywhere; user-select: all;
+}
+.pc-alt { align-self: flex-start; font-size: 12.5px; }
+.pc-foot a.wl-btn-primary { text-decoration: none; }
+.pc-dlg button.link { background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+.pc-dlg button.link:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }

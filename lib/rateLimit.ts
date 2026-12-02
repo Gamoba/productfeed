@@ -13,6 +13,7 @@ export const RATE_LIMITS = {
   shopify_sync:      { limit: 20, windowMs: HOUR }, // full product sync
   feed_regenerate:   { limit: 30, windowMs: HOUR }, // force feed XML rebuild
   shopify_scope_check: { limit: 60, windowMs: HOUR }, // read granted scopes (project page)
+  shopify_connect:   { limit: 30, windowMs: HOUR }, // connect attempts (token requests to Shopify)
   google_ads_sync:   { limit: 12, windowMs: HOUR },
   account_invite:    { limit: 30, windowMs: HOUR }, // invites + new invite links (Agency users)
   signup:            { limit: 5, windowMs: HOUR },  // per IP (see ipRateKey), not per user

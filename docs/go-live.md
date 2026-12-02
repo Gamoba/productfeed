@@ -87,9 +87,23 @@ reference section after it has the details the steps point to.
       consider 24 hours (86400 s).
 - [ ] For Claude: OAuth server on, authorization path `/oauth/consent`,
       dynamic client registration allowed (`docs/mcp.md`).
-- [ ] Database: nothing to run. Migrations 052–068 are already applied on the
-      shared database (rollbacks in `supabase/rollback/`); 068 (referral
-      review, for possible self-referrals) went on 27 Nov.
+- [ ] Database: migrations 052–068 are already applied on the shared
+      database (rollbacks in `supabase/rollback/`); 068 (referral review, for
+      possible self-referrals) went on 27 Nov. 069 (Shopify connections by
+      client ID and secret) went on 2 Dec, before the code that reads it:
+      `lib/projectShopify.ts` selects its columns on every Shopify call. It
+      is additive, and existing pasted tokens keep working.
+- [ ] Shopify apps installed on a shop outside the app's own organization
+      need an IP allowlist (Dev Dashboard → app → Settings), required for
+      new installs since 20 Nov 2026. Allow Vercel's outgoing addresses
+      (functions run in `lhr1`); a blocked request shows as HTTP 403 with
+      an allowlist hint in the app.
+- [ ] `SHOPIFY_OAUTH_REDIRECT_URI` (optional): pins the OAuth redirect URL
+      (`https://<production>/api/shopify/oauth/callback`). Without it the
+      URL is built from the request's host, which is right unless the app is
+      reached through more than one host. Customers add that exact URL to
+      their Shopify app's "Allowed redirection URL(s)"; the connect dialog
+      shows it.
 
 ### 6. Clean up the test data (code, with you approving)
 

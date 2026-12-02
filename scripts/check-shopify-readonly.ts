@@ -3,8 +3,13 @@
 // Scans the only files that should ever talk to Shopify:
 //   - lib/shopify.ts
 //   - lib/sync.ts
+//   - lib/shopifyAuth.ts, lib/projectShopify.ts, lib/shopifyConnect.ts (tokens)
 //   - app/api/shopify/**.ts
 // and fails the build if any pattern indicates a write path.
+//
+// One POST is allowed besides GraphQL: Shopify's OAuth token endpoint
+// (`/admin/oauth/access_token`), and only in lib/shopifyAuth.ts. It hands out
+// access tokens and changes nothing in the shop.
 //
 // Run with: npx tsx scripts/check-shopify-readonly.ts
 // Wired into `prebuild` in package.json so `npm run build` enforces it.
@@ -14,7 +19,17 @@ import { join, relative } from 'path'
 
 // ── Files to scan ──────────────────────────────────────────────────────────
 
-const FILES_TO_CHECK: string[] = ['lib/shopify.ts', 'lib/sync.ts']
+const FILES_TO_CHECK: string[] = [
+  'lib/shopify.ts',
+  'lib/sync.ts',
+  'lib/shopifyAuth.ts',
+  'lib/projectShopify.ts',
+  'lib/shopifyConnect.ts',
+]
+
+// The one file allowed to POST to the token endpoint (see header).
+const TOKEN_ENDPOINT = '/admin/oauth/access_token'
+const TOKEN_ENDPOINT_FILES = new Set(['lib/shopifyAuth.ts'])
 
 function collectTsFiles(dir: string, out: string[]) {
   if (!existsSync(dir)) return
@@ -74,7 +89,9 @@ const DANGEROUS_FIELDS: string[] = [
 const METHOD_LITERAL = /method\s*:\s*['"]([A-Z]+)['"]/
 
 // `fetch(<expr>` — captures the first-argument expression up to the comma.
-const FETCH_CALL = /fetch\s*\(\s*([^,)\n]+?)\s*[,)]/
+// Case-insensitive so a wrapper such as lib/shopify.ts's `authorizedFetch(`
+// counts as the call: the wrapper passes method and body through unchanged.
+const FETCH_CALL = /fetch\s*\(\s*([^,)\n]+?)\s*[,)]/i
 
 // `const|let|var X = ...` — captures identifier and the rest of the line.
 const IDENT_DECL = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=([^;]*)/
@@ -83,7 +100,7 @@ const IDENT_DECL = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=([^;]*)/
 // `/graphql.json`. Walks up the file to find the enclosing `fetch(`, captures
 // its URL expression, and resolves bare identifiers via their declaration
 // earlier in the file.
-function postTargetsGraphQL(lines: string[], methodIdx: number): boolean {
+function postTargetsGraphQL(lines: string[], methodIdx: number, allowTokenEndpoint = false): boolean {
   // Walk up to find the matching fetch( call (within a generous 60-line window).
   let fetchIdx = -1
   for (let i = methodIdx; i >= 0 && i > methodIdx - 60; i--) {
@@ -99,6 +116,8 @@ function postTargetsGraphQL(lines: string[], methodIdx: number): boolean {
 
   // Literal expression containing /graphql.json (e.g. `shopifyUrl('/graphql.json')`).
   if (arg.includes('/graphql.json')) return true
+  // The token endpoint, written out literally, in the one file allowed it.
+  if (allowTokenEndpoint && arg.includes(TOKEN_ENDPOINT)) return true
 
   // Otherwise it's an identifier — walk earlier lines to find its declaration
   // and check whether the right-hand side mentions /graphql.json.
@@ -155,7 +174,10 @@ for (const file of allFiles) {
           reason: `HTTP ${method} forbidden against Shopify`,
           snippet,
         })
-      } else if (method === 'POST' && !postTargetsGraphQL(lines, idx)) {
+      } else if (
+        method === 'POST' &&
+        !postTargetsGraphQL(lines, idx, TOKEN_ENDPOINT_FILES.has(file.replace(/\\/g, '/')))
+      ) {
         violations.push({
           file,
           line: lineNum,

@@ -1,13 +1,26 @@
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedProject } from '@/lib/feeds'
-import { logActivity } from '@/lib/activity'
-import { createShopifyClient } from '@/lib/shopify'
 import { createShopifyClientForProject } from '@/lib/projectShopify'
-import { encryptToken } from '@/lib/crypto'
-import { missingScopes } from '@/lib/shopifyScopes'
+import { missingScopes, OAUTH_SCOPES } from '@/lib/shopifyScopes'
 import { enforceRateLimit } from '@/lib/rateLimit'
-import { errorResponse } from '@/lib/errors'
+import { AppError, errorResponse } from '@/lib/errors'
+import { probeAndSaveShopifyConnection } from '@/lib/shopifyConnect'
+import {
+  buildAuthorizeUrl,
+  clientCredentialsGrant,
+  toMyshopifyDomain,
+  ShopifyTokenError,
+  type TokenGrant,
+} from '@/lib/shopifyAuth'
+import {
+  newNonce,
+  sealPending,
+  shopifyRedirectUri,
+  SHOPIFY_OAUTH_COOKIE,
+  SHOPIFY_OAUTH_COOKIE_OPTIONS,
+} from '@/lib/shopifyOAuth'
 
 // Strip protocol and any path so we store the bare *.myshopify.com domain that
 // lib/shopify.ts expects (it builds `https://${shopUrl}/admin/...`).
@@ -18,26 +31,23 @@ function normalizeShopUrl(input: string): string {
     .replace(/\/.*$/, '')
 }
 
-type ProbeBody = {
-  data?: {
-    shop?: {
-      name?: string
-      myshopifyDomain?: string
-      primaryDomain?: { url?: string } | null
-    } | null
-    currentAppInstallation?: { accessScopes?: Array<{ handle: string }> }
-  }
-  errors?: Array<{ message?: string }>
-}
-
-// POST — configure (or rotate) a project's Shopify connection.
-// Probes the supplied credentials BEFORE persisting; only stores the token
-// (encrypted) when the probe authenticates. The plaintext token never leaves
-// this server-side handler.
-export async function POST(
-  req: Request,
-  { params }: { params: Promise<{ projectId: string }> }
-) {
+// POST — configure (or replace) a project's Shopify connection.
+//
+// Two bodies:
+//   { shop_url, client_id, client_secret }   an app from Shopify's Dev Dashboard.
+//       Tries client credentials first (app and shop in the same Shopify
+//       organization). If Shopify refuses that with `shop_not_permitted`, the
+//       app lives in another organization and the shop has to approve it:
+//       answers { oauth_required, authorize_url } and parks the credentials in
+//       an encrypted cookie for /api/shopify/oauth/callback. Nothing is stored
+//       on the project until a token works.
+//   { shop_url, access_token }   a token pasted from an app created in the
+//       Shopify admin before Shopify stopped allowing those. Kept for shops
+//       that still have one.
+//
+// Either way the token is probed before anything is persisted, and tokens and
+// secrets never leave this server-side handler.
+export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
 
   const supabase = await createSupabaseServerClient()
@@ -52,112 +62,101 @@ export async function POST(
   const body = (await req.json().catch(() => ({}))) as {
     shop_url?: string
     access_token?: string
+    client_id?: string
+    client_secret?: string
   }
-  const shopUrl = normalizeShopUrl(body.shop_url ?? '')
-  const accessToken = (body.access_token ?? '').trim()
 
-  if (!shopUrl) return NextResponse.json({ error: 'shop_url is required' }, { status: 400 })
-  if (!accessToken) return NextResponse.json({ error: 'access_token is required' }, { status: 400 })
-
-  // ── Probe before persisting ────────────────────────────────────────────────
-  const shopify = createShopifyClient({ shopUrl, accessToken })
-
-  let probe
   try {
-    probe = await shopify.probeShopifyAccess()
+    await enforceRateLimit(user.id, 'shopify_connect')
+
+    const db = adminDb()
+    const clientId = (body.client_id ?? '').trim()
+    const clientSecret = (body.client_secret ?? '').trim()
+
+    // ── Pasted access token (admin-created custom app) ───────────────────────
+    if (!clientId && !clientSecret) {
+      const shopUrl = normalizeShopUrl(body.shop_url ?? '')
+      const accessToken = (body.access_token ?? '').trim()
+      if (!shopUrl) throw new AppError('shop_url is required', 400)
+      if (!accessToken) throw new AppError('access_token is required', 400)
+      const grant: TokenGrant = {
+        accessToken,
+        expiresIn: null,
+        refreshToken: null,
+        refreshTokenExpiresIn: null,
+        scope: null,
+      }
+      return NextResponse.json(
+        await probeAndSaveShopifyConnection(db, { user, owned, shopUrl, method: 'access_token', grant })
+      )
+    }
+
+    // ── Client ID + secret (Dev Dashboard app) ───────────────────────────────
+    if (!clientId || !clientSecret) throw new AppError('Enter both the client ID and the client secret', 400)
+    const shopUrl = toMyshopifyDomain(body.shop_url ?? '')
+    if (!shopUrl) {
+      throw new AppError(
+        'Enter the shop’s myshopify.com address, e.g. your-shop.myshopify.com. Shopify only hands out tokens on that address, not on the shop’s own domain.',
+        400
+      )
+    }
+    const app = { clientId, clientSecret }
+
+    let grant: TokenGrant
+    try {
+      grant = await clientCredentialsGrant(shopUrl, clientId, clientSecret)
+    } catch (err) {
+      if (!(err instanceof ShopifyTokenError)) {
+        throw new AppError(
+          `Could not reach Shopify. Check the shop URL. (${err instanceof Error ? err.message : 'network error'})`,
+          400
+        )
+      }
+      if (err.code === 'shop_not_permitted') {
+        // The app isn't in the shop's organization: the shop has to approve it.
+        const nonce = newNonce()
+        const redirectUri = shopifyRedirectUri(req.url)
+        const jar = await cookies()
+        jar.set(
+          SHOPIFY_OAUTH_COOKIE,
+          sealPending({
+            nonce,
+            projectId,
+            userId: user.id,
+            shopUrl,
+            clientId,
+            clientSecret,
+            startedAt: Date.now(),
+          }),
+          SHOPIFY_OAUTH_COOKIE_OPTIONS
+        )
+        return NextResponse.json({
+          oauth_required: true,
+          authorize_url: buildAuthorizeUrl({ shop: shopUrl, clientId, scopes: OAUTH_SCOPES, redirectUri, state: nonce }),
+          redirect_uri: redirectUri,
+        })
+      }
+      if (err.code === 'invalid_client' || err.status === 401) {
+        throw new AppError(
+          'Shopify doesn’t recognise this client ID and secret. Copy both again from the app’s Settings page in the Dev Dashboard. Nothing was saved.',
+          400
+        )
+      }
+      if (err.status === 404) {
+        throw new AppError('No Shopify shop answered at that address. Check the myshopify.com address.', 400)
+      }
+      throw new AppError(
+        `Shopify refused the connection${err.description ? `: ${err.description}` : ` (${err.code ?? `HTTP ${err.status}`})`}. Check that the app is installed on the shop. Nothing was saved.`,
+        400
+      )
+    }
+
+    return NextResponse.json(
+      await probeAndSaveShopifyConnection(db, { user, owned, shopUrl, method: 'client_credentials', grant, app })
+    )
   } catch (err) {
-    return NextResponse.json(
-      {
-        error: `Could not reach Shopify. Check the shop URL. (${err instanceof Error ? err.message : 'network error'})`,
-      },
-      { status: 400 }
-    )
+    return errorResponse(err, 'POST /api/projects/[projectId]/connect')
   }
-
-  let parsed: ProbeBody = {}
-  try {
-    parsed = JSON.parse(probe.rawBody) as ProbeBody
-  } catch {
-    // fall through — handled by the success check below
-  }
-
-  const authenticated = probe.httpStatus === 200 && !!parsed.data?.shop && !parsed.errors?.length
-
-  if (!authenticated) {
-    const detail =
-      parsed.errors?.[0]?.message ??
-      (probe.httpStatus === 401 || probe.httpStatus === 403
-        ? 'access token rejected'
-        : `HTTP ${probe.httpStatus}`)
-    return NextResponse.json(
-      { error: `The connection could not be verified: ${detail}. Nothing was saved.` },
-      { status: 400 }
-    )
-  }
-
-  const scopes = parsed.data?.currentAppInstallation?.accessScopes?.map((s) => s.handle) ?? []
-  const missing = missingScopes(scopes)
-
-  // Customer-facing storefront root (e.g. "https://www.vinnu.dk"). Product links
-  // fall back to this when the selected market has no Shopify Markets web
-  // presence of its own — see migration 030. Trailing slash stripped so callers
-  // can append paths without doubling up.
-  const primaryDomain =
-    parsed.data?.shop?.primaryDomain?.url?.trim().replace(/\/+$/, '') || null
-
-  // ── Persist (encrypted) on success ──────────────────────────────────────────
-  const enc = encryptToken(accessToken)
-  const now = new Date().toISOString()
-
-  const db = adminDb()
-  const { error: updateErr } = await db
-    .from('projects')
-    .update({
-      // Connecting Shopify (re)makes it the project's source; any feed URL from
-      // a previous feed-URL setup is dropped.
-      source_type: 'shopify',
-      feed_url: null,
-      feed_auth_ciphertext: null,
-      feed_auth_iv: null,
-      feed_auth_tag: null,
-      shop_url: shopUrl,
-      primary_domain: primaryDomain,
-      access_token_ciphertext: enc.ciphertext,
-      access_token_iv: enc.iv,
-      access_token_tag: enc.tag,
-      connection_status: 'connected',
-      last_verified_at: now,
-      updated_at: now,
-    })
-    .eq('id', projectId)
-
-  if (updateErr) {
-    return NextResponse.json({ error: updateErr.message }, { status: 500 })
-  }
-
-  // The shop address only; the token is never logged.
-  const sameShop = owned.source_type !== 'feed_url' && owned.shop_url === shopUrl
-  await logActivity(db, {
-    user,
-    projectId,
-    accountId: owned.account_id,
-    area: 'Connections',
-    action: sameShop ? 'Shopify token changed' : 'Shopify connected',
-    before: sameShop ? null : owned.source_type === 'feed_url' ? 'Feed URL' : owned.shop_url,
-    after: shopUrl,
-  })
-
-  return NextResponse.json({
-    ok: true,
-    connection_status: 'connected',
-    last_verified_at: now,
-    shop: parsed.data?.shop?.myshopifyDomain ?? parsed.data?.shop?.name ?? shopUrl,
-    // Non-blocking: the token authenticates, but some capabilities are degraded
-    // without these. The UI surfaces them as warnings rather than refusing the
-    // connection — a feed of plain product fields works fine without any of them.
-    missingScopes: missing,
-    grantedScopes: scopes,
-  })
 }
 
 // GET — re-read the granted scopes for an already-connected project.
@@ -166,10 +165,7 @@ export async function POST(
 // later is to ask Shopify again. That is deliberate: a stored copy goes stale
 // the moment someone edits the app in Shopify Admin, and a stale "all good"
 // is worse than no answer. One small query, on a single-project page.
-export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ projectId: string }> }
-) {
+export async function GET(_req: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
 
   const supabase = await createSupabaseServerClient()
