@@ -3,14 +3,22 @@ import { cookies } from 'next/headers'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { saveConnection, getFeedSettings, saveFeedSettings } from '@/lib/feedGoogleAds'
-import { exchangeCode, redirectUri, OAUTH_STATE_COOKIE, type OAuthState } from '@/lib/googleAdsOAuth'
+import {
+  exchangeCode,
+  GoogleConnectError,
+  redirectUri,
+  OAUTH_STATE_COOKIE,
+  type GaConnectErrorCode,
+  type OAuthState,
+} from '@/lib/googleAdsOAuth'
 
 // GET /api/google-ads/callback — Google redirects here after consent.
 //
 // Always ends in a redirect back to the feed's Performance page, with the
 // outcome in the query string. Errors are NOT rendered here: this URL is
 // registered with Google and reached by a browser navigation, so a JSON error
-// body would be a dead end for the user.
+// body would be a dead end for the user. Only an error CODE goes in the URL
+// (lib/googleAdsOAuth.ts GA_CONNECT_ERRORS); the page shows its fixed message.
 function back(origin: string, feedId: string | null, params: Record<string, string>) {
   const path = feedId ? `/feed/${feedId}/google-ads` : '/'
   const url = new URL(path, origin)
@@ -37,31 +45,27 @@ export async function GET(req: Request) {
   const error = url.searchParams.get('error')
   const returnedState = url.searchParams.get('state')
   const feedId = state?.feedId ?? null
+  const fail = (to: string | null, why: GaConnectErrorCode) => back(origin, to, { ga_error: why })
 
+  // State first: a request that didn't come from our own redirect to Google
+  // gets nothing but "could not be verified", whatever else it carries.
+  if (!state || !returnedState || returnedState !== state.nonce) return fail(feedId, 'unverified')
   if (error) {
     // access_denied is the user clicking cancel — not worth an alarming message.
-    return back(origin, feedId, {
-      ga_error: error === 'access_denied' ? 'Authorisation was cancelled.' : `Google: ${error}`,
-    })
+    if (error !== 'access_denied') console.warn('[google-ads/callback] Google error:', error.slice(0, 100))
+    return fail(feedId, error === 'access_denied' ? 'cancelled' : 'google')
   }
-  if (!state || !returnedState || returnedState !== state.nonce) {
-    return back(origin, feedId, {
-      ga_error: 'The authorisation could not be verified. Try again.',
-    })
-  }
-  if (!code) {
-    return back(origin, feedId, { ga_error: 'Google returned no code.' })
-  }
+  if (!code) return fail(feedId, 'no_code')
 
   try {
     const supabase = await createSupabaseServerClient()
     const {
       data: { user },
     } = await getSessionUser(supabase)
-    if (!user) return back(origin, feedId, { ga_error: 'Your session has expired. Sign in again.' })
+    if (!user) return fail(feedId, 'session')
 
     const feed = await getOwnedFeed(user.id, state.feedId)
-    if (!feed) return back(origin, null, { ga_error: 'The feed was not found.' })
+    if (!feed) return fail(null, 'not_found')
 
     const { refreshToken } = await exchangeCode(code, redirectUri(req.url))
 
@@ -86,9 +90,8 @@ export async function GET(req: Request) {
 
     return back(origin, state.feedId, { ga_connected: '1' })
   } catch (err) {
+    // Details go to the log, never into the URL.
     console.error('[google-ads/callback]', err)
-    return back(origin, feedId, {
-      ga_error: err instanceof Error ? err.message : 'The connection failed.',
-    })
+    return fail(feedId, err instanceof GoogleConnectError ? err.code : 'failed')
   }
 }

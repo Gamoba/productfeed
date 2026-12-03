@@ -5,6 +5,40 @@ import { ADWORDS_SCOPE } from '@/lib/googleAds'
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 
+// Why connecting failed. The callback puts only the code in the URL
+// (?ga_error=<code>) and the page shows the fixed message for it, so a link
+// can't make the page show text of its own and internal error details never
+// land in the address bar or history (security review, 3 Dec 2026).
+export const GA_CONNECT_ERRORS = {
+  cancelled: 'Authorisation was cancelled.',
+  google: 'Google refused the authorisation. Try connecting again.',
+  unverified: 'The authorisation could not be verified. Try again.',
+  no_code: 'Google returned no code. Try connecting again.',
+  session: 'Your session has expired. Sign in again.',
+  not_found: 'The feed was not found.',
+  rejected: 'Google rejected the authorisation. Try connecting again.',
+  no_refresh_token:
+    'Google did not return a refresh token. Remove the app’s access at myaccount.google.com/permissions and connect again.',
+  failed: 'The connection failed. Try again.',
+} as const
+
+export type GaConnectErrorCode = keyof typeof GA_CONNECT_ERRORS
+
+export class GoogleConnectError extends AppError {
+  code: GaConnectErrorCode
+  constructor(code: GaConnectErrorCode) {
+    super(GA_CONNECT_ERRORS[code], 400)
+    this.name = 'GoogleConnectError'
+    this.code = code
+  }
+}
+
+// The message for a ?ga_error code; anything unknown gets the generic one.
+export function gaConnectErrorMessage(code: string | undefined): string | null {
+  if (!code) return null
+  return Object.hasOwn(GA_CONNECT_ERRORS, code) ? GA_CONNECT_ERRORS[code as GaConnectErrorCode] : GA_CONNECT_ERRORS.failed
+}
+
 export const OAUTH_STATE_COOKIE = 'ga_oauth_state'
 export const OAUTH_STATE_MAX_AGE = 10 * 60
 
@@ -75,16 +109,10 @@ export async function exchangeCode(code: string, redirect: string): Promise<Toke
 
   if (!res.ok || !json?.access_token) {
     console.error('[googleAdsOAuth] token exchange failed:', res.status, json?.error)
-    throw new AppError('Google rejected the authorisation. Try connecting again.', 400)
+    throw new GoogleConnectError('rejected')
   }
 
-  if (!json.refresh_token) {
-    throw new AppError(
-      'Google did not return a refresh token. Remove the app’s access at ' +
-        'myaccount.google.com/permissions and connect again.',
-      400
-    )
-  }
+  if (!json.refresh_token) throw new GoogleConnectError('no_refresh_token')
 
   return { refreshToken: json.refresh_token, accessToken: json.access_token }
 }

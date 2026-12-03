@@ -2,6 +2,7 @@ import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { getFeedSettings } from '@/lib/feedGoogleAds'
+import { gaConnectErrorMessage } from '@/lib/googleAdsOAuth'
 import { missingSetup } from '@/lib/googleAdsSync'
 import {
   getAvailableActions,
@@ -75,7 +76,7 @@ export default async function GoogleAdsPage({
         connected={false}
         hasConnection={hasConnection}
         setupIssues={setupIssues}
-        connectError={ga_error ?? null}
+        connectError={gaConnectErrorMessage(ga_error)}
         justConnected={ga_connected === '1'}
         settings={
           settings
@@ -183,7 +184,7 @@ export default async function GoogleAdsPage({
       connected
       hasConnection={hasConnection}
       setupIssues={setupIssues}
-      connectError={ga_error ?? null}
+      connectError={gaConnectErrorMessage(ga_error)}
       justConnected={ga_connected === '1'}
       settings={{
         customerName: settings?.customer_name ?? null,

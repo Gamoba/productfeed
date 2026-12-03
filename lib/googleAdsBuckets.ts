@@ -327,6 +327,12 @@ export async function saveBucket(
   if (!bucket.id && !bucket.label_id) {
     throw new AppError('A bucket must belong to a custom label.')
   }
+  // The label must be one of this feed's. The foreign key only needs it to
+  // exist somewhere, so without this a bucket could be hung on another feed's
+  // label and take its names and catch-all slot (security review, 3 Dec 2026).
+  if (bucket.label_id !== undefined && !(await getLabel(db, feedId, String(bucket.label_id)))) {
+    throw new AppError('The custom label does not exist on this feed.', 404)
+  }
 
   const row: Record<string, unknown> = { feed_id: feedId, updated_at: new Date().toISOString() }
   for (const k of [

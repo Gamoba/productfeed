@@ -22,15 +22,6 @@ import {
   SHOPIFY_OAUTH_COOKIE_OPTIONS,
 } from '@/lib/shopifyOAuth'
 
-// Strip protocol and any path so we store the bare *.myshopify.com domain that
-// lib/shopify.ts expects (it builds `https://${shopUrl}/admin/...`).
-function normalizeShopUrl(input: string): string {
-  return input
-    .trim()
-    .replace(/^https?:\/\//i, '')
-    .replace(/\/.*$/, '')
-}
-
 // POST — configure (or replace) a project's Shopify connection.
 //
 // Two bodies:
@@ -76,9 +67,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
 
     // ── Pasted access token (admin-created custom app) ───────────────────────
     if (!clientId && !clientSecret) {
-      const shopUrl = normalizeShopUrl(body.shop_url ?? '')
+      // Only a *.myshopify.com address, as for an app below. The server sends
+      // the token to this host, so any other address would let it be pointed
+      // at internal or third-party hosts (security review, 3 Dec 2026).
+      const shopUrl = toMyshopifyDomain(body.shop_url ?? '')
       const accessToken = (body.access_token ?? '').trim()
-      if (!shopUrl) throw new AppError('shop_url is required', 400)
+      if (!shopUrl) {
+        throw new AppError('Enter the shop’s myshopify.com address, e.g. your-shop.myshopify.com.', 400)
+      }
       if (!accessToken) throw new AppError('access_token is required', 400)
       const grant: TokenGrant = {
         accessToken,
