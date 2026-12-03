@@ -15,6 +15,7 @@ import { channelOf, type ChannelId } from '@/lib/channels'
 import { staleSyncDays } from '@/lib/syncSchedule'
 import { REQUIRED_GOOGLE_FIELDS } from '@/lib/feedValidator'
 import { loadUnpublished, type Unpublished } from '@/lib/unpublishedChanges'
+import { loadAlertCounts } from '@/lib/productAlertCounts'
 
 // GET /api/shell — the small, cheap data set the app shell (sidebar, breadcrumbs,
 // switchers, user menu) needs on every page: who the user is, their accounts,
@@ -48,6 +49,8 @@ export type ShellData = {
     unpublished: Unpublished
     /** Required Google fields with no mapping (lib/feedValidator REQUIRED_GOOGLE_FIELDS). */
     missingRequired: number
+    /** Items that need a look first on Product alerts, as last worked out (lib/productAlertCounts). */
+    alerts: number
   }[]
   attention: {
     /** Changes from assistants waiting for approval, per shop (flagged beside API / MCP). */
@@ -224,14 +227,16 @@ export async function GET(req: Request) {
         .filter((r) => wholeShop.has(r.project_id) || clientFeedIds.includes(r.id))
       // Small columns only: never xml_content. Cache and markets together.
       const ids = rows.map((r) => r.id)
-      const [{ data: caches }, settingsRes, { data: requiredRows }] = rows.length
+      const [{ data: caches }, settingsRes, { data: requiredRows }, alertCounts] = rows.length
         ? await Promise.all([
             db.from('feed_cache').select('feed_id, generated_at, validation_errors').in('feed_id', ids),
             db.from('shop_settings').select('feed_id, selected_country').in('feed_id', ids),
             // Only the required fields: at most 8 rows per feed.
             db.from('feed_mappings').select('feed_id, google_field').in('feed_id', ids).in('google_field', REQUIRED_GOOGLE_FIELDS).neq('mapping_type', ''),
+            // Stored, one row per feed: working the lists out here would cost seconds.
+            loadAlertCounts(db, ids),
           ])
-        : [{ data: [] }, { data: [], error: null }, { data: [] }]
+        : [{ data: [] }, { data: [], error: null }, { data: [] }, new Map<string, number>()]
       const cache = new Map(
         ((caches ?? []) as { feed_id: string; generated_at: string | null; validation_errors: { type?: string }[] | null }[]).map((c) => [c.feed_id, c])
       )
@@ -264,6 +269,7 @@ export async function GET(req: Request) {
         generatedAt: cache.get(r.id)?.generated_at ?? null,
         unpublished: unpublished.get(r.id) ?? [],
         missingRequired: Math.max(0, REQUIRED_GOOGLE_FIELDS.length - (mappedRequired.get(r.id) ?? 0)),
+        alerts: alertCounts.get(r.id) ?? 0,
       }))
     }
 

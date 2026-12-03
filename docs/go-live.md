@@ -92,7 +92,10 @@ reference section after it has the details the steps point to.
       possible self-referrals) went on 27 Nov. 069 (Shopify connections by
       client ID and secret) went on 2 Dec, before the code that reads it:
       `lib/projectShopify.ts` selects its columns on every Shopify call. It
-      is additive, and existing pasted tokens keep working.
+      is additive, and existing pasted tokens keep working. 070 (the red
+      number beside Product alerts, `feed_alert_counts`) comes with the
+      Product alerts branch and is NOT applied yet; the code runs without it
+      (no number in the menu).
 - [ ] Shopify apps installed on a shop outside the app's own organization
       need an IP allowlist (Dev Dashboard → app → Settings), required for
       new installs since 20 Nov 2026. Allow Vercel's outgoing addresses

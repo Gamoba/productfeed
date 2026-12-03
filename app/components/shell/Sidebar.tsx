@@ -42,6 +42,7 @@ export function navFor(shell: Shell): NavEntry[] {
             syncFailed: f.syncFailed,
             missingRequired: f.missingRequired,
             unpublished: feedUnpublished(f),
+            alerts: f.alerts,
           }
         : undefined
     )

@@ -1,8 +1,10 @@
 import Link from 'next/link'
+import { after } from 'next/server'
 import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { ALERT_TABS, getProductAlerts, isAlertTab } from '@/lib/productAlerts'
+import { saveAlertCounts } from '@/lib/productAlertCounts'
 import { AlertsView } from './AlertsView'
 import './alerts.css'
 
@@ -29,7 +31,13 @@ export default async function ProductAlertsPage({
   const feed = await getOwnedFeed(user.id, feedId)
   if (!feed) notFound()
 
-  const result = await getProductAlerts(adminDb(), feedId)
+  const db = adminDb()
+  const result = await getProductAlerts(db, feedId)
+  // The menu's red number, from the lists just worked out, so the two agree.
+  // After the response: the page doesn't wait for it.
+  after(async () => {
+    await saveAlertCounts(db, feedId, result)
+  })
 
   return (
     <div className="pa">

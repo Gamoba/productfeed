@@ -116,6 +116,8 @@ export type FeedNavState = {
   syncFailed?: boolean
   missingRequired: number
   unpublished: Unpublished
+  /** Product alerts: Gone plus Running out within 7 days, as last worked out. */
+  alerts?: number
 }
 
 // Which menu item a saved-but-not-generated change belongs to.
@@ -152,6 +154,15 @@ function feedFlags(state: FeedNavState | undefined): FeedFlags {
         title: `${plural(u.count, 'saved change is', 'saved changes are')} not in the feed yet. Generate the feed on Overview to include ${u.count === 1 ? 'it' : 'them'}.`,
       })
     }
+  }
+
+  // Product alerts: the items to look at first.
+  if (state.alerts) {
+    add('alerts', {
+      tone: 'error',
+      count: state.alerts,
+      title: `${plural(state.alerts, 'item needs', 'items need')} a look now: gone from Google, or running out within 7 days.`,
+    })
   }
 
   // Mapping: required fields nobody has mapped.

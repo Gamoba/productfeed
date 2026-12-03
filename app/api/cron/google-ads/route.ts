@@ -4,6 +4,7 @@ import { lockedAccountIds } from '@/lib/entitlements'
 import { syncGoogleAdsMetrics } from '@/lib/googleAdsSync'
 import { clientMessage } from '@/lib/errors'
 import { logActivity } from '@/lib/activity'
+import { refreshAlertCounts } from '@/lib/productAlertRefresh'
 import {
   isAutoSyncDue,
   isAutoSyncFrequency,
@@ -17,12 +18,19 @@ import {
 //
 // Read-only towards Google Ads: it runs the same syncGoogleAdsMetrics() as the
 // "Hent tal" button. Schedule columns: migration 054.
+//
+// After the fetches, the same call refreshes the red number beside Product
+// alerts for feeds whose data changed (lib/productAlertCounts). It runs here
+// rather than in a call of its own because it reads what this job writes.
 
 export const maxDuration = 300
 
 // Stop STARTING new fetches after this long, so the one in flight can finish
 // inside maxDuration. Feeds left over are picked up by the next tick.
 const START_BUDGET_MS = 2 * 60 * 1000
+
+// Stop starting new Product alerts counts after this long (1 to 4 s each).
+const ALERTS_BUDGET_MS = 3.5 * 60 * 1000
 
 type ScheduleRow = {
   feed_id: string
@@ -126,5 +134,7 @@ export async function GET(req: Request) {
     }
   }
 
-  return Response.json({ due: due.length, processed: results, durationMs: Date.now() - t0 })
+  const alerts = await refreshAlertCounts(db, t0 + ALERTS_BUDGET_MS)
+
+  return Response.json({ due: due.length, processed: results, alerts, durationMs: Date.now() - t0 })
 }

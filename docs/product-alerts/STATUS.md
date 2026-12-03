@@ -1,6 +1,32 @@
 # Product alerts: status
 
-## Start her (2. dec. 2026, aften)
+## Start her (3. dec. 2026)
+
+Bygget 3/12 efter Kenneths ja, på branchen **`product-alerts-dates`** (ud fra `product-alerts` 5aaff34). Committet lokalt, ikke pushet, ikke merget. Intet er live.
+
+1. **Datoer i "What we know"** (Lost visibility). Virker uden ændringer i databasen:
+   - "Out of stock since 12 Nov." læses fra lagerhistorikken (`variant_stock_snapshots`, migration 045, skrevet ved hver produktsync siden 27/8). Datoen er den første sync, der så varen udsolgt efter den sidste, der så den på lager. Den rigtige ændring ligger mellem to syncs (timer med planlagt sync). Hvis historikken ikke kan give en sikker dato, står der "Out of stock now." som før. I et produktfeed er datoen, da den sidste variant blev udsolgt.
+   - "Not in the feed now: a rule on Include / exclude takes it out. The rules changed on 29 Nov." læses fra aktivitetsloggen, kun hvis reglerne er ændret inden for de 28 dage, listen sammenligner.
+   - "Set to draft in Shopify" får ingen dato (sprunget over i forslaget, Kenneth sagde ja 3/12; appen gemmer ikke statusændringer).
+   - Kørt mod de rigtige feeds 3/12 (kun læsning): "Primært produktfeed til DK" viser "Out of stock since 12 Nov." på Varia VS3 (2 rækker), "Tysk - BWH" viser "Out of stock since 25 Nov." på Bordeaux 1989 - Probierbox. Tid pr. feed: 1,6 til 4,7 sekunder (BWH er den langsomste).
+2. **Rødt tal ud for Product alerts i menuen** (Gone + Running out inden for 7 dage), med menuens eksisterende røde mærke (`NavFlag`, `.shell-mark.is-error`), som på canvasset.
+   - Gemmes i den nye tabel `feed_alert_counts` (**migration 070, IKKE kørt**). Kør med `npm run migrate` efter Kenneths ja. Rollback: `supabase/rollback/rollback_070.sql`.
+   - Opdateres af `/api/cron/google-ads` efter dens hentninger (`lib/productAlertRefresh.ts`): for hver forbundet feed, hvis Ads-tallene eller produkterne er synket siden sidste optælling, eller tallet er over et døgn gammelt. Stopper med at tage nye feeds efter 3,5 minutter; resten tages ved næste kørsel. Feeds i en konto uden gyldig plan springes over.
+   - Opdateres også, når Product alerts åbnes (efter svaret, `after()`), så menuen passer med siden.
+   - `/api/shell` læser kun den gemte række (`lib/productAlertCounts.ts`, uden hele beregningen).
+   - Før migration 070 er kørt: ingen tal i menuen, ingen fejl i loggen, siden virker som før.
+   - Tallene ville være 5 (kaffe: 2 Gone + 3 Running out), **78 (BWH: 78 Running out)** og 0 (Google Shopping · DK). BWH's 78 hænger sammen med det åbne punkt om en minimumsgrænse for annoncekroner på Running out (se "Kalibrering 2/12").
+   - Ikke testet endnu: selve skrivningen og visningen i menuen (kræver migrationen) og cron-kørslen.
+
+tsc, eslint og Shopify-read-only-tjekket er grønne.
+
+Næste skridt:
+
+1. Kenneths ja til migration 070, så kør den (`npm run migrate`) og se tallet i menuen og datoerne i browseren (390 px og desktop).
+2. Kenneth tager stilling til Running out på BWH (minimumsgrænse for annoncekroner), før tallet går live; ellers står der 78 i menuen.
+3. Push og pull request mod master, når Kenneth siger til.
+
+## Start her (2. dec. 2026, aften), historik
 
 Siden **Product alerts** (`/feed/[feedId]/alerts`) ligger på branchen `product-alerts` (fra origin/master 9b41b61). Den er **committet og pushet til origin/product-alerts** og ikke merget. Master = produktion, så intet er live. Kenneth godkender, før noget går videre.
 
@@ -78,8 +104,8 @@ Justeret 2/12:
 
 ## Ikke med endnu
 
-- **Rødt tal i menuen** (Gone + Running out inden for 7 dage). Udeladt, fordi det kræver hele beregningen ved hver sidevisning via `/api/shell`. Forslag: gem tallet ved den natlige sync og læs det derfra.
-- **Ændringshistorik.** Appen gemmer ikke, hvornår en regel, et custom label eller en Shopify-status ændrede sig. "What we know" viser derfor nuværende tilstand, ikke datoer som "Out of stock since 22 Nov".
+- ~~Rødt tal i menuen~~ og ~~datoer for lager og regler~~: bygget 3/12 (se øverst).
+- **Datoer for Shopify-status og custom labels.** Appen gemmer ikke, hvornår en Shopify-status eller et custom label ændrede sig. Performance-labels kommer ikke ind i feedet i dag, så "Moved to the custom label" kan ikke ske endnu.
 - **Merchant Center-faner** (Disapproved, Limited, Pending). Venter på en Merchant Center-forbindelse (Kenneth 2/12).
 
 ## Afvigelse fra husstandarden

@@ -157,6 +157,8 @@ export type AlertView = {
   foot: string | null
   /** Shown instead of the table when the rule finds nothing. */
   none: string
+  /** Items on this list that count towards the red number in the menu (lib/productAlertCounts). */
+  urgent?: number
 }
 
 /** A tab that can't be worked out yet, and why. */
@@ -344,6 +346,92 @@ async function titleChanges(db: SupabaseClient, feedId: string, since: string): 
   return new Map(rows.map((r) => [String(r.product_ref), r.updated_at]))
 }
 
+// ── When it changed ──────────────────────────────────────────────────────────
+// Stock has a history: each product sync records a variant's stock when it
+// changes (variant_stock_snapshots, migration 045). Shopify status and feed
+// membership have none, so those notes say what is true now.
+
+// Lookups of the stock history for one page. The Lost list holds few
+// out-of-stock items; past this many variants the rest say "Out of stock now".
+const MAX_HISTORY_VARIANTS = 300
+const HISTORY_CONCURRENCY = 8
+
+type OutSince = { at: string } | { at: null; why: 'never-sellable' | 'unknown' }
+
+/**
+ * When one variant went out of stock: the first sync after the last one that
+ * saw it sellable. That moment is when a sync SAW it, so the real change lies
+ * between the sync before and this one (hours apart on a scheduled sync).
+ */
+async function variantOutSince(db: SupabaseClient, feedId: string, variantRef: string): Promise<OutSince> {
+  // Sellable as readVariantStock counts it: untracked, oversold, or above 0.
+  const { data: lastSellable, error } = await db
+    .from('variant_stock_snapshots')
+    .select('observed_at')
+    .eq('feed_id', feedId)
+    .eq('variant_ref', variantRef)
+    .or('tracked.eq.false,policy.eq.continue,quantity.gt.0')
+    .order('observed_at', { ascending: false })
+    .limit(1)
+    .maybeSingle<{ observed_at: string }>()
+  if (error) dbError('productAlerts lastSellable', error)
+  if (!lastSellable) return { at: null, why: 'never-sellable' }
+
+  const { data: firstOut, error: outErr } = await db
+    .from('variant_stock_snapshots')
+    .select('observed_at')
+    .eq('feed_id', feedId)
+    .eq('variant_ref', variantRef)
+    .gt('observed_at', lastSellable.observed_at)
+    .order('observed_at', { ascending: true })
+    .limit(1)
+    .maybeSingle<{ observed_at: string }>()
+  if (outErr) dbError('productAlerts firstOut', outErr)
+  // The history's latest word is "sellable" while the catalogue says it isn't:
+  // the last sync didn't record its stock. No date rather than a wrong one.
+  return firstOut ? { at: firstOut.observed_at } : { at: null, why: 'unknown' }
+}
+
+/**
+ * When each unit went out of stock, keyed like the units. A product is out of
+ * stock once its last variant is, so it takes the latest of its variants'
+ * dates; a variant that was never sellable in the history doesn't move that.
+ * Units without a trustworthy date are left out.
+ */
+async function outOfStockSince(db: SupabaseClient, feedId: string, units: Map<string, string[]>): Promise<Map<string, string>> {
+  const variants = [...new Set([...units.values()].flat())].slice(0, MAX_HISTORY_VARIANTS)
+  const found = new Map<string, OutSince>()
+  for (let i = 0; i < variants.length; i += HISTORY_CONCURRENCY) {
+    const batch = variants.slice(i, i + HISTORY_CONCURRENCY)
+    const res = await Promise.all(batch.map((v) => variantOutSince(db, feedId, v)))
+    batch.forEach((v, j) => found.set(v, res[j]))
+  }
+
+  const out = new Map<string, string>()
+  for (const [key, refs] of units) {
+    const dates = refs.map((v) => found.get(v))
+    if (dates.some((d) => !d || (d.at === null && d.why === 'unknown'))) continue
+    const known = dates.map((d) => d?.at).filter((at): at is string => !!at)
+    if (known.length) out.set(key, known.reduce((a, b) => (a > b ? a : b)))
+  }
+  return out
+}
+
+/** The latest change to the feed's Include / exclude rules since `since`, if any. */
+async function lastRuleChange(db: SupabaseClient, feedId: string, since: string): Promise<string | null> {
+  const { data, error } = await db
+    .from('activity_log')
+    .select('created_at')
+    .eq('feed_id', feedId)
+    .eq('area', 'Include / exclude')
+    .gte('created_at', `${since}T00:00:00Z`)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle<{ created_at: string }>()
+  if (error) dbError('productAlerts lastRuleChange', error)
+  return data?.created_at ?? null
+}
+
 // ── Describing an item ───────────────────────────────────────────────────────
 
 type Catalogue = {
@@ -489,7 +577,23 @@ function mergeByUnit(ctx: Context, rows: ItemTotals[], keep: (r: ItemTotals) => 
   return { merged, unmatchedCost }
 }
 
-function lostView(ctx: Context, before: ItemTotals[], now: ItemTotals[], prev: DateRange, cur: DateRange, titles: Map<string, string>): AlertView | AlertBlocked {
+/** The variants a unit's stock is read from: its own, or all of its product's. */
+function unitVariantRefs(ctx: Context, u: AdsUnit): string[] {
+  if (u.variantRef) return [u.variantRef]
+  const product = ctx.cat.byProduct.get(u.productRef)
+  return (product?.variants ?? []).map((v) => (v.id === undefined || v.id === null ? '' : String(v.id))).filter(Boolean)
+}
+
+async function lostView(
+  ctx: Context,
+  db: SupabaseClient,
+  feedId: string,
+  before: ItemTotals[],
+  now: ItemTotals[],
+  prev: DateRange,
+  cur: DateRange,
+  titles: Map<string, string>
+): Promise<AlertView | AlertBlocked> {
   if (!ctx.synced.first || ctx.synced.first > prev.from) {
     return {
       key: 'lost',
@@ -529,23 +633,52 @@ function lostView(ctx: Context, before: ItemTotals[], now: ItemTotals[], prev: D
   ].filter(Boolean)
   found.sort((a, b) => b.r.impressions - b.nowImpr - (a.r.impressions - a.nowImpr))
 
-  // Only what is true NOW: the app keeps no history of rules, labels or
-  // Shopify status, so it can't say when something changed.
-  const reason = (r: ItemTotals): AlertCell => {
-    if (!r.productRef) return { text: 'The item ID doesn\'t match a product in this feed.' }
+  // What we know about each item. Stock and the Include / exclude rules have a
+  // history, so those two get a date (looked up below, for these items only).
+  // Shopify status has none, so it says what is true now.
+  type Fact = { kind: 'text'; cell: AlertCell } | { kind: 'outOfFeed' } | { kind: 'outOfStock'; unit: AdsUnit }
+  const text = (t: string, tone?: CellTone): Fact => ({ kind: 'text', cell: tone ? { text: t, tone } : { text: t } })
+  const fact = (r: ItemTotals): Fact => {
+    if (!r.productRef) return text('The item ID doesn\'t match a product in this feed.')
     const product = ctx.cat.byProduct.get(r.productRef)
-    if (!product) return { text: 'Not among the shop\'s products any more.' }
-    if (product.status !== 'active') return { text: `Set to ${product.status ?? 'inactive'} in Shopify.` }
-    if (!inFeed(ctx, String(product.shopify_id))) return { text: 'Not in the feed now: a rule on Include / exclude takes it out.' }
+    if (!product) return text('Not among the shop\'s products any more.')
+    if (product.status !== 'active') return text(`Set to ${product.status ?? 'inactive'} in Shopify.`)
+    if (!inFeed(ctx, String(product.shopify_id))) return { kind: 'outOfFeed' }
     const u = adsUnit(ctx, r)
     const s = u ? adsStock(ctx, u) : undefined
-    if (s && !s.sellable) return { text: 'Out of stock now.' }
+    if (u && s && !s.sellable) return { kind: 'outOfStock', unit: u }
     const titled = titles.get(r.productRef)
-    if (titled) return { text: `New title from AI Titles on ${shortDate(titled)}.` }
-    return { text: 'In stock and in the feed. Check Merchant Center.', tone: 'strong' }
+    if (titled) return text(`New title from AI Titles on ${shortDate(titled)}.`)
+    return text('In stock and in the feed. Check Merchant Center.', 'strong')
+  }
+  const facts = found.map(({ r }) => fact(r))
+
+  const stockUnits = new Map<string, string[]>()
+  for (const f of facts) if (f.kind === 'outOfStock') stockUnits.set(f.unit.key, unitVariantRefs(ctx, f.unit))
+  let outSince = new Map<string, string>()
+  let ruleChange: string | null = null
+  try {
+    ;[outSince, ruleChange] = await Promise.all([
+      stockUnits.size ? outOfStockSince(db, feedId, stockUnits) : Promise.resolve(new Map<string, string>()),
+      // Only a change inside the two periods can explain the drop.
+      facts.some((f) => f.kind === 'outOfFeed') ? lastRuleChange(db, feedId, prev.from) : Promise.resolve(null),
+    ])
+  } catch (err) {
+    // The dates are extra: without them the notes say what is true now.
+    console.error('[productAlerts] dates for Lost visibility:', err)
   }
 
-  const rows: AlertRow[] = found.map(({ r, nowImpr, status }) => {
+  const reason = (f: Fact): AlertCell => {
+    if (f.kind === 'text') return f.cell
+    if (f.kind === 'outOfFeed') {
+      const when = ruleChange ? ` The rules changed on ${shortDate(ruleChange)}.` : ''
+      return { text: `Not in the feed now: a rule on Include / exclude takes it out.${when}` }
+    }
+    const at = outSince.get(f.unit.key)
+    return { text: at ? `Out of stock since ${shortDate(at)}.` : 'Out of stock now.' }
+  }
+
+  const rows: AlertRow[] = found.map(({ r, nowImpr, status }, i) => {
     const f = face(ctx.cat, r.productRef, ctx.variantMode ? r.variantRef : null, r.productTitle)
     const change = changePct(r.impressions, nowImpr)
     return {
@@ -561,7 +694,7 @@ function lostView(ctx: Context, before: ItemTotals[], now: ItemTotals[], prev: D
         { text: formatInt(nowImpr), tone: 'strong' },
         { text: `${change}%`, tone: 'red' },
         { text: `${change - feedChange} pts`, tone: 'muted' },
-        reason(r),
+        reason(facts[i]),
       ],
     }
   })
@@ -598,6 +731,7 @@ function lostView(ctx: Context, before: ItemTotals[], now: ItemTotals[], prev: D
     note: `${formatInt(lostTotal)} impressions lost, sorted by impressions lost`,
     foot: left.length ? `Not on the list: ${left.join(', and ')}.` : null,
     none: 'No item has lost its visibility. Every item with enough impressions is holding up against the feed.',
+    urgent: gone,
   }
 }
 
@@ -692,6 +826,7 @@ function runningView(ctx: Context, recent: ItemTotals[]): AlertView {
     note: 'Sorted by days left',
     foot: `The sales pace is the last ${ctx.stock.velocityDays} days of Shopify orders, when at least ${MIN_VELOCITY_UNITS} units have sold. Stock that isn't tracked, or can be oversold, is left out.`,
     none: `Nothing with ad spend runs out within ${RUNNING_RULE.maxDays} days at the current pace.`,
+    urgent: soon,
   }
 }
 
@@ -1321,7 +1456,7 @@ export async function getProductAlerts(db: SupabaseClient, feedId: string, now =
     connected: true,
     currency: ctx.currency,
     views: {
-      lost: stale ? waitForSync('lost') : lostView(ctx, prevRows, curRows, prev, cur, titles),
+      lost: stale ? waitForSync('lost') : await lostView(ctx, db, feedId, prevRows, curRows, prev, cur, titles),
       running: noteIfStale(runningView(ctx, runningRows ?? curRows)),
       never: stale ? waitForSync('never') : await neverView(ctx, db, feedId, rows30),
       new: stale ? waitForSync('new') : newView(ctx, rows30),
