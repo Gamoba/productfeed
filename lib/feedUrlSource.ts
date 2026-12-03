@@ -22,10 +22,18 @@
 //
 // The fetch is a plain GET of a URL the user typed in, so it is guarded against
 // server-side request forgery: http(s) only, no embedded credentials, and the
-// host (and every redirect hop) must resolve to a public address.
+// host (and every redirect hop) must resolve to a public address. The address
+// check runs twice: up front, for a readable error, and again on the very
+// addresses the connection uses (guardedLookup), so a host whose DNS answer
+// changes between the two (DNS rebinding) still can't reach inside.
 
 import { lookup } from 'node:dns/promises'
-import { isIP } from 'node:net'
+import { lookup as lookupCb, type LookupAddress } from 'node:dns'
+import { BlockList, isIP, type LookupFunction } from 'node:net'
+import http, { type IncomingMessage } from 'node:http'
+import https from 'node:https'
+import zlib from 'node:zlib'
+import type { Readable } from 'node:stream'
 import type { SourceProduct } from '@/lib/sync'
 import { AppError } from '@/lib/errors'
 
@@ -35,31 +43,61 @@ const MAX_REDIRECTS = 5
 
 // ── URL safety ──────────────────────────────────────────────────────────────
 
-function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split('.').map(Number)
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) || // CGNAT
-      (a === 169 && b === 254) || // link-local / cloud metadata
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      a >= 224 // multicast + reserved
-    )
-  }
-  const v6 = ip.toLowerCase()
-  if (v6.startsWith('::ffff:')) return isPrivateAddress(v6.slice(7))
-  return (
-    v6 === '::' ||
-    v6 === '::1' ||
-    v6.startsWith('fc') ||
-    v6.startsWith('fd') ||
-    v6.startsWith('fe80') ||
-    v6.startsWith('ff')
-  )
+// Addresses a feed may never be fetched from. Node's BlockList parses every
+// spelling of an address, and an IPv4 rule also matches the IPv4-mapped IPv6
+// form (::ffff:169.254.169.254 and ::ffff:a9fe:a9fe alike), which the old
+// hand-written prefix check missed (security review, 3 Dec 2026).
+const BLOCKED = new BlockList()
+for (const [net, bits] of [
+  ['0.0.0.0', 8], // "this" network
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10], // CGNAT
+  ['127.0.0.0', 8], // loopback
+  ['169.254.0.0', 16], // link-local, cloud metadata
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24], // IETF protocol assignments
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15], // benchmarking
+  ['224.0.0.0', 3], // multicast + reserved, up to 255.255.255.255
+] as const) {
+  BLOCKED.addSubnet(net, bits, 'ipv4')
 }
+for (const [net, bits] of [
+  ['::', 96], // unspecified, loopback, IPv4-compatible (::a.b.c.d)
+  ['64:ff9b::', 96], // NAT64: reaches an IPv4 address through a gateway
+  ['64:ff9b:1::', 48], // local-use NAT64
+  ['100::', 64], // discard
+  ['2002::', 16], // 6to4: embeds an IPv4 address
+  ['fc00::', 7], // unique local
+  ['fe80::', 10], // link-local
+  ['ff00::', 8], // multicast
+] as const) {
+  BLOCKED.addSubnet(net, bits, 'ipv6')
+}
+
+export function isPrivateAddress(ip: string): boolean {
+  const family = isIP(ip)
+  if (family === 0) return true // not an address: refuse rather than guess
+  return BLOCKED.check(ip, family === 4 ? 'ipv4' : 'ipv6')
+}
+
+class PrivateAddressError extends Error {}
+
+// DNS lookup for the feed request itself: resolves as usual, then refuses when
+// any answer is private. Used as the socket's lookup, so the check covers the
+// address actually connected to. Handles both callback shapes (one address,
+// or all of them when the socket races IPv4 and IPv6).
+const guardedLookup = ((hostname: string, options: { all?: boolean; family?: number }, callback: (...args: unknown[]) => void) => {
+  lookupCb(hostname, { ...options, all: true }, (err, addresses) => {
+    if (err) return callback(err)
+    const list = addresses as LookupAddress[]
+    if (list.length === 0 || list.some((a) => isPrivateAddress(a.address))) {
+      return callback(new PrivateAddressError(`${hostname} resolves to a non-public address`))
+    }
+    if (options.all) callback(null, list)
+    else callback(null, list[0].address, list[0].family)
+  })
+}) as unknown as LookupFunction
 
 // Parses and checks a user-supplied feed URL. Throws an AppError (400) with a
 // readable message when it is not an acceptable public http(s) URL.
@@ -76,7 +114,7 @@ export async function assertPublicFeedUrl(raw: string): Promise<URL> {
   if (url.username || url.password) {
     throw new AppError('The feed URL cannot contain a username or password')
   }
-  const host = url.hostname.replace(/^\[|\]$/g, '')
+  const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase()
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal')) {
     throw new AppError('The feed URL must point to a public address')
   }
@@ -104,6 +142,26 @@ function basicAuthHeader(auth: FeedAuth): string {
   return `Basic ${Buffer.from(`${auth.username}:${auth.password}`, 'utf8').toString('base64')}`
 }
 
+// One GET with Node's http(s), so the socket uses guardedLookup (fetch has no
+// such hook). Resolves with the response once headers arrive.
+function getOnce(url: URL, headers: Record<string, string>, signal: AbortSignal): Promise<IncomingMessage> {
+  return new Promise((resolve, reject) => {
+    const mod = url.protocol === 'https:' ? https : http
+    const req = mod.request(url, { method: 'GET', headers, lookup: guardedLookup, signal }, resolve)
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+// The response body, decompressed the way fetch did it for us before.
+function decodedBody(res: IncomingMessage): Readable {
+  const enc = String(res.headers['content-encoding'] ?? '').trim().toLowerCase()
+  if (enc === 'gzip' || enc === 'x-gzip') return res.pipe(zlib.createGunzip())
+  if (enc === 'deflate') return res.pipe(zlib.createInflate())
+  if (enc === 'br') return res.pipe(zlib.createBrotliDecompress())
+  return res
+}
+
 // GETs the feed and returns its body as text. Redirects are followed manually so
 // every hop is re-checked; the body is streamed with a size cap. A Basic Auth
 // login is sent only to the feed URL's own origin — a redirect to another origin
@@ -113,68 +171,76 @@ export async function fetchFeedText(rawUrl: string, auth?: FeedAuth | null): Pro
   const authOrigin = url.origin
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+  const failed = (err: unknown) => {
+    if (err instanceof AppError) return err
+    if (err instanceof PrivateAddressError) return new AppError('The feed URL must point to a public address')
+    const reason = controller.signal.aborted ? 'timeout' : err instanceof Error ? err.message : 'network error'
+    return new AppError(`Could not fetch the feed (${reason})`)
+  }
   try {
     for (let hop = 0; ; hop++) {
-      let res: Response
       const headers: Record<string, string> = {
         Accept: 'application/xml, text/xml, application/rss+xml, */*',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'User-Agent': 'Kompara feed fetcher',
       }
       if (auth && url.origin === authOrigin) headers.Authorization = basicAuthHeader(auth)
+      let res: IncomingMessage
       try {
-        res = await fetch(url, {
-          redirect: 'manual',
-          signal: controller.signal,
-          headers,
-        })
+        res = await getOnce(url, headers, controller.signal)
       } catch (err) {
-        const reason = controller.signal.aborted ? 'timeout' : err instanceof Error ? err.message : 'network error'
-        throw new AppError(`Could not fetch the feed (${reason})`)
+        throw failed(err)
       }
+      const status = res.statusCode ?? 0
+      const location = res.headers.location
 
-      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      if (status >= 300 && status < 400 && location) {
+        res.resume() // discard the redirect's body
         if (hop >= MAX_REDIRECTS) throw new AppError('The feed URL redirects too many times')
-        url = await assertPublicFeedUrl(new URL(res.headers.get('location')!, url).toString())
+        url = await assertPublicFeedUrl(new URL(location, url).toString())
         continue
       }
-      if (res.status === 401 || res.status === 403) {
-        const wantsBasic = /^\s*basic\b/i.test(res.headers.get('www-authenticate') ?? '')
+      if (status === 401 || status === 403) {
+        res.resume()
+        const wantsBasic = /^\s*basic\b/i.test(String(res.headers['www-authenticate'] ?? ''))
         throw new AppError(
           auth
-            ? `The feed rejected the login (HTTP ${res.status}). Check the username and password`
+            ? `The feed rejected the login (HTTP ${status}). Check the username and password`
             : wantsBasic
               ? 'The feed requires a login (HTTP Basic Auth). Enter a username and password'
-              : `The feed responded with HTTP ${res.status} (access denied)`
+              : `The feed responded with HTTP ${status} (access denied)`
         )
       }
-      if (!res.ok) {
-        throw new AppError(`The feed responded with HTTP ${res.status}`)
+      if (status < 200 || status >= 300) {
+        res.resume()
+        throw new AppError(`The feed responded with HTTP ${status}`)
       }
 
-      const declared = Number(res.headers.get('content-length') ?? '0')
-      if (declared > MAX_BYTES) throw new AppError('The feed is larger than 200 MB')
-      if (!res.body) return ''
+      const declared = Number(res.headers['content-length'] ?? '0')
+      if (declared > MAX_BYTES) {
+        res.destroy()
+        throw new AppError('The feed is larger than 200 MB')
+      }
 
-      const reader = res.body.getReader()
-      const chunks: Uint8Array[] = []
+      const body = decodedBody(res)
+      const chunks: Buffer[] = []
       let total = 0
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        total += value.byteLength
-        if (total > MAX_BYTES) {
-          await reader.cancel()
-          throw new AppError('The feed is larger than 200 MB')
+      try {
+        for await (const chunk of body) {
+          const buf = chunk as Buffer
+          total += buf.byteLength
+          if (total > MAX_BYTES) {
+            res.destroy()
+            body.destroy()
+            throw new AppError('The feed is larger than 200 MB')
+          }
+          chunks.push(buf)
         }
-        chunks.push(value)
-      }
-      const buf = new Uint8Array(total)
-      let offset = 0
-      for (const c of chunks) {
-        buf.set(c, offset)
-        offset += c.byteLength
+      } catch (err) {
+        throw failed(err)
       }
       // TextDecoder strips a UTF-8 BOM. Google feeds are UTF-8 by spec.
-      return new TextDecoder('utf-8').decode(buf)
+      return new TextDecoder('utf-8').decode(Buffer.concat(chunks, total))
     }
   } finally {
     clearTimeout(timer)

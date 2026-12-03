@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedProject, purgeFeedProducts } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedProject, NOT_SHOP_MANAGER, purgeFeedProducts } from '@/lib/feeds'
 import { logActivity } from '@/lib/activity'
 import { errorResponse } from '@/lib/errors'
 
@@ -21,6 +21,7 @@ export async function DELETE(
 
   const owned = await getOwnedProject(user.id, projectId)
   if (!owned) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!(await canManageShop(user.id, owned.account_id))) return NextResponse.json({ error: NOT_SHOP_MANAGER }, { status: 403 })
 
   const db = adminDb()
   // Each feed's products first, in batches — one cascading delete of a large

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedFeed, purgeFeedProducts } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedFeed, NOT_SHOP_MANAGER, purgeFeedProducts } from '@/lib/feeds'
 import { errorResponse } from '@/lib/errors'
 import { feedLabel, logActivity } from '@/lib/activity'
 
@@ -18,6 +18,7 @@ export async function DELETE(
 
   const owned = await getOwnedFeed(user.id, feedId)
   if (!owned) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!(await canManageShop(user.id, owned.account_id, feedId))) return NextResponse.json({ error: NOT_SHOP_MANAGER }, { status: 403 })
 
   const db = adminDb()
   // Read the label now: after the delete there is no feed to describe.

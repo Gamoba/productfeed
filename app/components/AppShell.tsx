@@ -9,7 +9,7 @@ import { useShell } from './shell/useShell'
 import './shell/shell.css'
 
 // Pages that render without the shell.
-const NO_SHELL = ['/login', '/signup', '/auth/invite', '/oauth/consent', '/mcc/accept']
+const NO_SHELL = ['/login', '/signup', '/auth/invite', '/oauth/consent', '/mcc/accept', '/invite/accept']
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()

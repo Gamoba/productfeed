@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedProject } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedProject, NOT_SHOP_MANAGER } from '@/lib/feeds'
 import { AppError } from '@/lib/errors'
 import { probeAndSaveShopifyConnection } from '@/lib/shopifyConnect'
 import { authorizationCodeGrant, callbackSignatureValid, ShopifyTokenError } from '@/lib/shopifyAuth'
@@ -66,6 +66,7 @@ export async function GET(req: Request) {
 
     const owned = await getOwnedProject(user.id, pending.projectId)
     if (!owned) return back(origin, null, { shopify_error: 'The shop was not found.' })
+    if (!(await canManageShop(user.id, owned.account_id))) return back(origin, owned.id, { shopify_error: `${NOT_SHOP_MANAGER}.` })
 
     let grant
     try {

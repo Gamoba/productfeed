@@ -3,7 +3,7 @@ import { adminDb } from '@/lib/feeds'
 import { inviteUser, listAccountUsers } from '@/lib/accountMembers'
 import { enforceRateLimit } from '@/lib/rateLimit'
 import { errorResponse } from '@/lib/errors'
-import { inviteRedirect, sessionUser, sessionUserId } from './_shared'
+import { actorOf, requestOrigin, sessionUser, sessionUserId } from './_shared'
 import { logActivity } from '@/lib/activity'
 import { ROLE_LABEL } from '@/app/components/shell/nav'
 import { isRole } from '@/lib/accountMembers'
@@ -29,12 +29,12 @@ export async function POST(req: Request, { params }: Ctx) {
     await enforceRateLimit(user.id, 'account_invite')
     const body = (await req.json().catch(() => ({}))) as { email: unknown; name?: unknown; role: unknown }
     const db = adminDb()
-    const result = await inviteUser(db, user.id, accountId, body, inviteRedirect(req))
+    const result = await inviteUser(db, actorOf(user), accountId, body, requestOrigin(req))
     await logActivity(db, {
       user,
       accountId,
       area: 'Access',
-      action: result.kind === 'added' ? 'User added' : 'User invited',
+      action: 'User invited',
       after: `${result.email}${isRole(body.role) ? ` · ${ROLE_LABEL[body.role]}` : ''}`,
     })
     return NextResponse.json(result)

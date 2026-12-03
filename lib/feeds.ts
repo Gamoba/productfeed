@@ -178,6 +178,47 @@ export async function getOwnedProject(
   return project
 }
 
+// Whether the user may delete a shop or feed, or replace a shop's connection
+// (Shopify or feed URL): an owner or admin of the shop's account, or of an
+// agency (MCC) whose active grant reaches it (the whole account, or `feedId`
+// for a feed-only grant). Plain members work in shops and feeds but can't
+// remove them or swap their credentials (security review, 3 Dec 2026).
+// Call after getOwnedProject/getOwnedFeed, which check that it is reachable
+// at all and that the account's plan is usable.
+export async function canManageShop(userId: string, accountId: string, feedId?: string): Promise<boolean> {
+  const db = adminDb()
+  const role = await getAccountRole(db, userId, accountId)
+  if (role) return role === 'owner' || role === 'admin'
+
+  const { data: mccs, error } = await db
+    .from('account_members')
+    .select('account_id, accounts!inner(type)')
+    .eq('user_id', userId)
+    .eq('accounts.type', 'mcc')
+    .in('role', ['owner', 'admin'])
+  if (error) {
+    console.error('[canManageShop] memberships:', error.message)
+    return false
+  }
+  const mccIds = ((mccs ?? []) as { account_id: string }[]).map((m) => m.account_id)
+  if (mccIds.length === 0) return false
+  const { data: grants, error: gErr } = await db
+    .from('access_grants')
+    .select('scope, feed_id')
+    .in('mcc_account_id', mccIds)
+    .eq('user_account_id', accountId)
+    .eq('status', 'active')
+  if (gErr) {
+    console.error('[canManageShop] grants:', gErr.message)
+    return false
+  }
+  return ((grants ?? []) as { scope: string; feed_id: string | null }[]).some(
+    (g) => g.scope === 'account' || (feedId !== undefined && g.feed_id === feedId)
+  )
+}
+
+export const NOT_SHOP_MANAGER = 'Only owners and admins can do this'
+
 // Picks the user's first (oldest) feed. Used for backwards-compat at
 // /api/feed/[userId] which still needs to resolve to one feed.
 export async function getFirstFeed(userId: string): Promise<FeedRow | null> {

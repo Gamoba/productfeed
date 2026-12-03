@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedProject } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedProject, NOT_SHOP_MANAGER } from '@/lib/feeds'
 import { logActivity } from '@/lib/activity'
 import { fetchFeedUrlProducts, type FeedAuth } from '@/lib/feedUrlSource'
 import { decryptFeedAuth, encryptFeedAuth, NO_FEED_AUTH, type FeedAuthColumns } from '@/lib/feedAuth'
@@ -36,6 +36,7 @@ export async function POST(
 
   const owned = await getOwnedProject(user.id, projectId)
   if (!owned) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!(await canManageShop(user.id, owned.account_id))) return NextResponse.json({ error: NOT_SHOP_MANAGER }, { status: 403 })
 
   const body = (await req.json().catch(() => ({}))) as {
     feed_url?: string

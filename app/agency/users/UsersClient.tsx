@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AccountUsers, InviteResult, MemberRow } from '@/lib/accountMembers'
+import type { AccountUsers, InviteResult, MemberRow, PendingInvite } from '@/lib/accountMembers'
 import type { AccountRole } from '@/lib/accounts'
 import { Icon } from '@/app/components/shell/icons'
 import { ROLE_LABEL } from '@/app/components/shell/nav'
@@ -22,15 +22,18 @@ export function UsersClient({ initial, customer = false }: { initial: AccountUse
   const [busy, setBusy] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [linkFor, setLinkFor] = useState<{
     email: string
     link: string
   } | null>(null)
 
   const { account, myRole, me, members } = data
+  const invites = data.invites ?? []
   const manage = myRole === 'owner' || myRole === 'admin'
   const base = `/api/accounts/${account.id}/members`
-  const pending = members.filter((m) => !m.lastSignInAt)
+  const inviteBase = `/api/accounts/${account.id}/invites`
+  const pendingCount = members.filter((m) => !m.lastSignInAt).length + invites.length
   const roles: AccountRole[] = myRole === 'owner' ? ['owner', 'admin', 'member'] : ['admin', 'member']
 
   async function reload() {
@@ -41,6 +44,7 @@ export function UsersClient({ initial, customer = false }: { initial: AccountUse
   async function call(id: string, url: string, init: RequestInit): Promise<Record<string, unknown> | null> {
     setBusy(id)
     setError(null)
+    setNotice(null)
     try {
       const res = await fetch(url, {
         ...init,
@@ -72,11 +76,30 @@ export function UsersClient({ initial, customer = false }: { initial: AccountUse
     if (await call(m.userId, `${base}/${m.userId}`, { method: 'DELETE' })) await reload()
   }
 
-  async function newLink(m: MemberRow) {
-    const json = await call(m.userId, `${base}/${m.userId}/link`, {
-      method: 'POST',
-    })
-    if (json?.link) setLinkFor({ email: m.email, link: String(json.link) })
+  // The invitation goes to the person's own address; the inviter never gets a
+  // link that signs anyone in (lib/accountMembers.ts).
+  async function resend(m: MemberRow) {
+    if (await call(m.userId, `${base}/${m.userId}/resend`, { method: 'POST' })) {
+      setNotice(`The invitation was sent again to ${m.email}.`)
+    }
+  }
+
+  function shown(r: InviteResult) {
+    if (r.kind === 'link') setLinkFor({ email: r.email, link: r.link })
+    else setNotice(`The invitation was sent to ${r.email}.`)
+  }
+
+  async function resendInvite(i: PendingInvite) {
+    const json = await call(i.id, `${inviteBase}/${i.id}`, { method: 'POST' })
+    if (json) {
+      shown(json as InviteResult)
+      await reload()
+    }
+  }
+
+  async function withdraw(i: PendingInvite) {
+    setConfirmRemove(null)
+    if (await call(i.id, `${inviteBase}/${i.id}`, { method: 'DELETE' })) await reload()
   }
 
   return (
@@ -114,12 +137,13 @@ export function UsersClient({ initial, customer = false }: { initial: AccountUse
         </div>
         <div>
           <span>Pending invitations</span>
-          <strong className="num">{formatNumber(pending.length)}</strong>
-          <small>{pending.length === 0 ? 'None right now' : 'Not signed in yet'}</small>
+          <strong className="num">{formatNumber(pendingCount)}</strong>
+          <small>{pendingCount === 0 ? 'None right now' : 'Not accepted yet'}</small>
         </div>
       </section>
 
       {error && <p className="note warn">{error}</p>}
+      {notice && <p className="note">{notice}</p>}
 
       <section className="card flush">
         <div className="au-tablewrap">
@@ -193,10 +217,10 @@ export function UsersClient({ initial, customer = false }: { initial: AccountUse
                                   <button
                                     type="button"
                                     className="au-act link"
-                                    onClick={() => newLink(m)}
+                                    onClick={() => resend(m)}
                                     disabled={busy === m.userId}
                                   >
-                                    New link
+                                    Send again
                                   </button>
                                 )}
                                 <button
@@ -206,6 +230,67 @@ export function UsersClient({ initial, customer = false }: { initial: AccountUse
                                   disabled={busy === m.userId}
                                 >
                                   Remove
+                                </button>
+                              </>
+                            )
+                          )}
+                        </span>
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+              {invites.map((i) => {
+                const expired = new Date(i.expiresAt) < new Date()
+                // Admins can't touch an owner invitation.
+                const editable = manage && (myRole === 'owner' || i.role !== 'owner')
+                return (
+                  <tr key={i.id}>
+                    <td>
+                      <b className="au-name">{i.email.split('@')[0]}</b>
+                    </td>
+                    <td className="au-muted">{i.email}</td>
+                    <td>{ROLE_LABEL[i.role]}</td>
+                    <td>
+                      {expired ? (
+                        <span className="pill warn">Expired</span>
+                      ) : (
+                        <span className="pill ai" title={`Sent ${formatWhen(i.createdAt)}`}>
+                          Invited
+                        </span>
+                      )}
+                    </td>
+                    {manage && (
+                      <td className="r">
+                        <span className="au-acts">
+                          {editable && confirmRemove === i.id ? (
+                            <>
+                              <span className="au-muted">Withdraw invitation?</span>
+                              <button type="button" className="au-act neg" onClick={() => withdraw(i)}>
+                                Withdraw
+                              </button>
+                              <button type="button" className="au-act" onClick={() => setConfirmRemove(null)}>
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            editable && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="au-act link"
+                                  onClick={() => resendInvite(i)}
+                                  disabled={busy === i.id}
+                                >
+                                  Send again
+                                </button>
+                                <button
+                                  type="button"
+                                  className="au-act"
+                                  onClick={() => setConfirmRemove(i.id)}
+                                  disabled={busy === i.id}
+                                >
+                                  Withdraw
                                 </button>
                               </>
                             )
@@ -237,7 +322,7 @@ export function UsersClient({ initial, customer = false }: { initial: AccountUse
           onClose={() => setInviting(false)}
           onDone={async (r) => {
             await reload()
-            if (r.kind === 'invited') setLinkFor({ email: r.email, link: r.link })
+            shown(r)
             setInviting(false)
           }}
         />
@@ -286,7 +371,6 @@ function InviteDialog({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [upgrade, setUpgrade] = useState<string | null>(null)
-  const [added, setAdded] = useState<string | null>(null)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -305,28 +389,10 @@ function InviteDialog({
         setUpgrade(typeof json.upgrade === 'string' ? json.upgrade : null)
         return
       }
-      const r = json as InviteResult
-      // Someone with a login already: no link needed, say so before closing.
-      if (r.kind === 'added') setAdded(r.email)
-      else onDone(r)
+      onDone(json as InviteResult)
     } finally {
       setBusy(false)
     }
-  }
-
-  if (added) {
-    return (
-      <Dialog title="User added" onClose={() => onDone({ kind: 'added', email: added })}>
-        <div className="au-dlg-body">
-          <p>{added} already has a login and will see the account next time they sign in. No link is needed.</p>
-          <div className="au-dlg-foot">
-            <button type="button" className="wl-btn-primary" onClick={() => onDone({ kind: 'added', email: added })}>
-              Close
-            </button>
-          </div>
-        </div>
-      </Dialog>
-    )
   }
 
   return (
@@ -358,8 +424,8 @@ function InviteDialog({
           </select>
         </label>
         <p className="au-muted">
-          You get a link to send yourself. With it, the user chooses a password. If the email already has a login,
-          the user is added straight away.
+          We email the invitation to this address. Someone new chooses a password from the email. Someone who already
+          has a login accepts it while signed in, and joins only then.
         </p>
         <LimitNote error={error} upgrade={upgrade} />
         <div className="au-dlg-foot">
@@ -367,7 +433,7 @@ function InviteDialog({
             Cancel
           </button>
           <button type="submit" className="wl-btn-primary" disabled={busy || !email.trim()}>
-            {busy ? 'Creating…' : 'Invite'}
+            {busy ? 'Sending…' : 'Send invitation'}
           </button>
         </div>
       </form>
@@ -381,8 +447,8 @@ function LinkDialog({ email, link, onClose }: { email: string; link: string; onC
     <Dialog title="Send the link to the user" onClose={onClose}>
       <div className="au-dlg-body">
         <p>
-          Send the link to <b>{email}</b>. It works once and expires after 24 hours. If it expires, create a new one from
-          the list.
+          The invitation email could not be sent. Send this link to <b>{email}</b> yourself. It only works for someone
+          signed in as that address, once, within 7 days.
         </p>
         <div className="au-url">
           <Icon name="link" size={14} />

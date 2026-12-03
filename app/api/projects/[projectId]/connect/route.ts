@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedProject } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedProject, NOT_SHOP_MANAGER } from '@/lib/feeds'
 import { createShopifyClientForProject } from '@/lib/projectShopify'
 import { missingScopes, OAUTH_SCOPES } from '@/lib/shopifyScopes'
 import { enforceRateLimit } from '@/lib/rateLimit'
@@ -58,6 +58,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
 
   const owned = await getOwnedProject(user.id, projectId)
   if (!owned) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!(await canManageShop(user.id, owned.account_id))) return NextResponse.json({ error: NOT_SHOP_MANAGER }, { status: 403 })
 
   const body = (await req.json().catch(() => ({}))) as {
     shop_url?: string

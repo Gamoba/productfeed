@@ -18,6 +18,8 @@ export const RATE_LIMITS = {
   account_invite:    { limit: 30, windowMs: HOUR }, // invites + new invite links (Agency users)
   signup:            { limit: 5, windowMs: HOUR },  // per IP (see ipRateKey), not per user
   signup_email:      { limit: 3, windowMs: DAY },   // per email address (see emailRateKey): signup emails sent
+  login_ip:          { limit: 60, windowMs: HOUR }, // per IP (ipRateKey): every password sign-in attempt
+  login_email_failed: { limit: 10, windowMs: HOUR }, // per email (emailRateKey): FAILED sign-ins only
   billing_session:   { limit: 20, windowMs: HOUR }, // Stripe Checkout / portal sessions
   access_request:    { limit: 10, windowMs: HOUR }, // agency enters a client's access code (anti-guessing)
   admin_action:      { limit: 120, windowMs: HOUR }, // platform admin changes
@@ -78,6 +80,33 @@ export async function enforceRateLimit(
   if (row && row.allowed === false) {
     throw new RateLimitError(kind)
   }
+}
+
+// True when `kind` is used up for `userId` in the current window, without
+// counting anything. For limits that count only some outcomes (failed
+// sign-ins): check first, then count with enforceRateLimit when it happens.
+// Asks the counter whether one MORE would fit (amount 0 against limit - 1).
+// Fails open: a limiter outage must not block every sign-in.
+export async function rateLimitReached(userId: string, kind: RateLimitKind): Promise<boolean> {
+  const cfg = RATE_LIMITS[kind]
+  const { data, error } = await adminDb().rpc('increment_rate_limit', {
+    p_user_id: userId,
+    p_kind: kind,
+    p_window_start: windowStart(cfg.windowMs),
+    p_amount: 0,
+    p_limit: cfg.limit - 1,
+  })
+  if (error) {
+    console.error(`[rateLimit] limiter unavailable for ${kind}, allowing:`, error.message)
+    return false
+  }
+  const row = Array.isArray(data) ? data[0] : data
+  return row?.allowed === false
+}
+
+// The visitor's IP from the platform's forwarding headers (Vercel sets them).
+export function clientIp(h: Headers): string {
+  return (h.get('x-forwarded-for') ?? '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown'
 }
 
 // A stable uuid-shaped key, so limits on signed-out actions (signup) can use

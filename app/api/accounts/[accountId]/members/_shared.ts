@@ -16,7 +16,13 @@ export async function sessionUserId(): Promise<string> {
   return (await sessionUser()).id
 }
 
-// Where an invite link lands: the page that sets the password.
-export function inviteRedirect(req: Request): string {
-  return `${new URL(req.url).origin}/auth/invite`
+// The inviter as invitation emails name them.
+export function actorOf(user: User): { id: string; name: string | null } {
+  const name = (user.user_metadata as Record<string, unknown> | undefined)?.full_name
+  return { id: user.id, name: typeof name === 'string' && name.trim() ? name.trim() : null }
+}
+
+// This site's origin, for the links in invitation emails.
+export function requestOrigin(req: Request): string {
+  return new URL(req.url).origin
 }
