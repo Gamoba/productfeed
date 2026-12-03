@@ -61,8 +61,14 @@ export const RUNNING_RULE = {
   maxDays: 14,
   /** Within this many days is red. */
   urgentDays: 7,
-  /** With too few sales to set a pace: listed at this many units or fewer. */
+  /** With too few sales to set a pace: listed at this many units or fewer… */
   fewLeft: 3,
+  /**
+   * …and with at least this many clicks in the spend period. On a shop of
+   * single bottles nearly every item has 1 to 3 left; 77 of 78 on the list had
+   * 1 or 2 clicks and 0.1 to 88 kr. of spend (BWH, 3 Dec. 2026).
+   */
+  minClicksWithoutPace: 5,
 } as const
 
 export const NEVER_RULE = {
@@ -740,6 +746,7 @@ function runningView(ctx: Context, recent: ItemTotals[]): AlertView {
 
   type Hit = Merged & { s: StockRow; days: number | null; urgent: boolean }
   const hits: Hit[] = []
+  let fewClicks = 0
   for (const m of merged.values()) {
     const s = adsStock(ctx, m.u)
     // Untracked stock, or stock that can be oversold, never runs out; nor does
@@ -753,7 +760,11 @@ function runningView(ctx: Context, recent: ItemTotals[]): AlertView {
     } else if (s.quantity <= RUNNING_RULE.fewLeft && s.sampleUnits > 0) {
       // Few left and selling, but too slowly to set a pace. One that hasn't
       // sold at all isn't running out: on a shop of single bottles that rule
-      // listed 345 items (BWH, 2 Dec. 2026).
+      // listed 345 items (BWH, 2 Dec. 2026). Nor is one shoppers hardly click.
+      if (m.t.clicks < RUNNING_RULE.minClicksWithoutPace) {
+        fewClicks++
+        continue
+      }
       hits.push({ ...m, s, days, urgent: true })
     }
   }
@@ -824,7 +835,16 @@ function runningView(ctx: Context, recent: ItemTotals[]): AlertView {
     rows: rows.slice(0, MAX_ROWS),
     title: 'Running out',
     note: 'Sorted by days left',
-    foot: `The sales pace is the last ${ctx.stock.velocityDays} days of Shopify orders, when at least ${MIN_VELOCITY_UNITS} units have sold. Stock that isn't tracked, or can be oversold, is left out.`,
+    foot: [
+      `The sales pace is the last ${ctx.stock.velocityDays} days of Shopify orders, when at least ${MIN_VELOCITY_UNITS} units have sold.`,
+      `With fewer sales, an item is listed when ${RUNNING_RULE.fewLeft} or fewer are left and it had at least ${RUNNING_RULE.minClicksWithoutPace} clicks in the ${RUNNING_RULE.spendDays} days.`,
+      `Stock that isn't tracked, or can be oversold, is left out.`,
+      fewClicks > 0
+        ? `Not on the list: ${plural(fewClicks, 'item', 'items')} with ${RUNNING_RULE.fewLeft} or fewer left but fewer than ${RUNNING_RULE.minClicksWithoutPace} clicks.`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
     none: `Nothing with ad spend runs out within ${RUNNING_RULE.maxDays} days at the current pace.`,
     urgent: soon,
   }

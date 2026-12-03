@@ -82,6 +82,14 @@ async function run() {
     const pending = files.filter((f) => !applied.has(f))
     console.log(`${files.length} migration(er) i alt — ${pending.length} ny(e), ${applied.size} allerede kørt`)
 
+    // --dry-run: show what would run, change nothing (beyond the bookkeeping above).
+    if (process.argv.includes('--dry-run')) {
+      for (const file of pending) console.log(`  → Ville køre: ${file}`)
+      // Applied from another branch: worth knowing before picking a number.
+      for (const file of applied) if (!files.includes(file)) console.log(`  ? Kørt, men ikke i mappen: ${file}`)
+      return
+    }
+
     // 4. Run pending in order; record each on success
     for (const file of files) {
       if (applied.has(file)) {

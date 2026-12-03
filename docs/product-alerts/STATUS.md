@@ -2,7 +2,7 @@
 
 ## Start her (3. dec. 2026)
 
-Bygget 3/12 efter Kenneths ja, på branchen **`product-alerts-dates`** (ud fra `product-alerts` 5aaff34). Committet lokalt, ikke pushet, ikke merget. Intet er live.
+Bygget 3/12 efter Kenneths ja, på branchen **`product-alerts-dates`** (ud fra `product-alerts` 5aaff34). Ikke merget, ingen PR. Master = produktion, så intet er live, men **migration 070 ER kørt på den fælles database** 3/12 (Kenneths ja).
 
 1. **Datoer i "What we know"** (Lost visibility). Virker uden ændringer i databasen:
    - "Out of stock since 12 Nov." læses fra lagerhistorikken (`variant_stock_snapshots`, migration 045, skrevet ved hver produktsync siden 27/8). Datoen er den første sync, der så varen udsolgt efter den sidste, der så den på lager. Den rigtige ændring ligger mellem to syncs (timer med planlagt sync). Hvis historikken ikke kan give en sikker dato, står der "Out of stock now." som før. I et produktfeed er datoen, da den sidste variant blev udsolgt.
@@ -10,21 +10,24 @@ Bygget 3/12 efter Kenneths ja, på branchen **`product-alerts-dates`** (ud fra `
    - "Set to draft in Shopify" får ingen dato (sprunget over i forslaget, Kenneth sagde ja 3/12; appen gemmer ikke statusændringer).
    - Kørt mod de rigtige feeds 3/12 (kun læsning): "Primært produktfeed til DK" viser "Out of stock since 12 Nov." på Varia VS3 (2 rækker), "Tysk - BWH" viser "Out of stock since 25 Nov." på Bordeaux 1989 - Probierbox. Tid pr. feed: 1,6 til 4,7 sekunder (BWH er den langsomste).
 2. **Rødt tal ud for Product alerts i menuen** (Gone + Running out inden for 7 dage), med menuens eksisterende røde mærke (`NavFlag`, `.shell-mark.is-error`), som på canvasset.
-   - Gemmes i den nye tabel `feed_alert_counts` (**migration 070, IKKE kørt**). Kør med `npm run migrate` efter Kenneths ja. Rollback: `supabase/rollback/rollback_070.sql`.
-   - Opdateres af `/api/cron/google-ads` efter dens hentninger (`lib/productAlertRefresh.ts`): for hver forbundet feed, hvis Ads-tallene eller produkterne er synket siden sidste optælling, eller tallet er over et døgn gammelt. Stopper med at tage nye feeds efter 3,5 minutter; resten tages ved næste kørsel. Feeds i en konto uden gyldig plan springes over.
+   - Gemmes i tabellen `feed_alert_counts` (migration 070, kørt 3/12 med `npx tsx --env-file=.env scripts/migrate.ts`; DATABASE_URL ligger i `.env`, ikke `.env.local`). Rollback: `supabase/rollback/rollback_070.sql`. `scripts/migrate.ts --dry-run` viser, hvad der ville køre, uden at køre det.
+   - Opdateres af `/api/cron/google-ads` efter dens hentninger (`lib/productAlertRefresh.ts`): for hver forbundet feed, hvis Ads-tallene eller produkterne er synket siden sidste optælling, eller tallet er over et døgn gammelt. Stopper med at tage nye feeds efter 3,5 minutter; resten tages ved næste kørsel. Feeds i en konto uden gyldig plan springes over. Virker først i produktion, når branchen er merget; indtil da læser intet i produktion tabellen.
    - Opdateres også, når Product alerts åbnes (efter svaret, `after()`), så menuen passer med siden.
    - `/api/shell` læser kun den gemte række (`lib/productAlertCounts.ts`, uden hele beregningen).
-   - Før migration 070 er kørt: ingen tal i menuen, ingen fejl i loggen, siden virker som før.
-   - Tallene ville være 5 (kaffe: 2 Gone + 3 Running out), **78 (BWH: 78 Running out)** og 0 (Google Shopping · DK). BWH's 78 hænger sammen med det åbne punkt om en minimumsgrænse for annoncekroner på Running out (se "Kalibrering 2/12").
-   - Ikke testet endnu: selve skrivningen og visningen i menuen (kræver migrationen) og cron-kørslen.
+   - Uden tabellen (fx en database uden 070): ingen tal i menuen, ingen fejl i loggen, siden virker som før.
+   - Tal 3/12: 4 (kaffe: 2 Gone + 2 Running out), 4 (BWH: 4 Running out), 0 (Google Shopping · DK).
+   - Testet 3/12: siden i KM Chrome (localhost) på 390 px og desktop: rødt 4 i sidemenuen og i mobilens pille, datoerne i tabellen og på kortene, Running out med den nye fodnote. Opdateringen kørt én gang fra et testscript: 2 feeds regnet på 6,6 sekunder, anden kørsel fandt intet at gøre. Selve cron-ruten er ikke kørt (den kører kun fra master).
+3. **Running out: mindst 5 klik uden salgstempo** (Kenneth bad om en undersøgelse 3/12; grænsen er min anbefaling, til godkendelse). Varer med for få salg til et tempo (under 20 stk. på 90 dage) og 3 eller færre på lager kommer kun med, hvis de har fået mindst 5 klik på de 14 dage (`RUNNING_RULE.minClicksWithoutPace`). Varer med et rigtigt salgstempo kommer med som før.
+   - Grundlag (`scripts/check-product-alerts.ts --running`): på BWH var 77 af 78 enkeltflasker uden tempo med 1 til 2 klik og 0,1 til 88 kr. på 14 dage (feedet: 6.221 kr., 908 klik, 501 varer med annoncekroner). BWH går fra 78 til 4: proptrækkeren "Vintage Korkenzieher Two Prong Pro" (16 på lager, 2,5 om dagen, 47 klik, 247 kr.) og tre flasker med 6 klik. Kaffe går fra 3 til 2: xBloom (27 klik, 259 kr., 47 % af feedets annoncekroner) og en tamper (8 klik); mælkekanden med 1 klik og 1,60 kr. er ude.
+   - Klik og ikke kroner, fordi klik ikke afhænger af valuta, og fordi BWH ikke har en konverteringshandling valgt (0 konverteringer i hele feedet).
+   - Fodnoten under listen siger reglen og hvor mange der er udeladt.
 
 tsc, eslint og Shopify-read-only-tjekket er grønne.
 
 Næste skridt:
 
-1. Kenneths ja til migration 070, så kør den (`npm run migrate`) og se tallet i menuen og datoerne i browseren (390 px og desktop).
-2. Kenneth tager stilling til Running out på BWH (minimumsgrænse for annoncekroner), før tallet går live; ellers står der 78 i menuen.
-3. Push og pull request mod master, når Kenneth siger til.
+1. Kenneth ser grænsen på 5 klik og siger god for den (eller en anden).
+2. Pull request mod master, når Kenneth siger til. Branchen bygger på `product-alerts`, så PR'en tager begge dele med.
 
 ## Start her (2. dec. 2026, aften), historik
 
