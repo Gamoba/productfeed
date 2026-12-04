@@ -23,19 +23,23 @@
 // ── Safety ─────────────────────────────────────────────────────────────────
 //
 // The patterns are user-written and run server-side over every product in a
-// feed. A catastrophically backtracking pattern — `(a+)+$` — can lock the Node
-// process for minutes on one input. Three guards, all enforced HERE (on the
-// evaluation path, not just in the editor), so a pattern saved through the API
-// directly is held to the same rules:
-//   - patterns longer than MAX_PATTERN_LENGTH are refused (a sanity bound,
-//     not the real protection);
-//   - nested repetition (a quantified group whose body ends in a quantifier,
-//     e.g. `(a+)+`, `(\w*)*`, `(x{2,})+`) is refused — that is the classic
-//     exponential shape;
-//   - the input is cut to MAX_INPUT_LENGTH before matching.
-// That stops the common cases, not every possible one (alternation overlap
-// such as `(a|aa)+` is not detected). If patterns ever come from people
-// outside the team, swap RegExp for RE2 (re2-wasm), which cannot backtrack.
+// feed, including on the public feed URL. A backtracking pattern — `(a|aa)+$`,
+// `((a+))+$`, `\w*\w*\w*x` — can lock the Node process for minutes on one
+// input. The real protection (security review, 3 Dec 2026):
+//   - On the server every pattern runs on V8's LINEAR-TIME engine (the `l`
+//     flag, switched on by lib/regexSafety.ts). It cannot backtrack, so no
+//     pattern can hang, whatever its shape.
+//   - That engine has no `i` flag, so "ignore case" is done by rewriting the
+//     pattern: every letter matches both cases (`s` → `[sS]`, `[a-z]` →
+//     `[a-zA-Z]`). Captures come from the original text, so values keep their
+//     capitals, exactly as with `i`.
+//   - It also can't do backreferences (`\1`) or lookahead (`(?=…)`), so those
+//     are refused everywhere (editor included), and anything else it refuses
+//     makes the pattern invalid on the server.
+// Kept from before, as extra bounds (and for the browser preview, which has no
+// linear engine): patterns longer than MAX_PATTERN_LENGTH and the classic
+// nested repetition `(a+)+` are refused, and the input is cut to
+// MAX_INPUT_LENGTH before matching.
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -76,6 +80,110 @@ export const MAX_INPUT_LENGTH = 2000
 const NESTED_QUANTIFIER_RE =
   /\((?:\\.|\[(?:\\.|[^\]\\])*\]|[^()\\])*(?:[+*]|\{\d*,\})\??\)(?:[+*]|\{\d*,\})/
 
+// Backreferences (`\1`, `\k<name>` when there are named groups) and lookahead
+// (`(?=`, `(?!`): the linear engine can't run them, and they are what makes
+// the remaining backtracking cases possible. Escapes and character classes
+// are skipped so `\(?=` or `[(?=]` don't count.
+function usesUnsupportedFeature(p: string): boolean {
+  const named = /\(\?<[A-Za-z_]/.test(p)
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i]
+    if (c === '\\') {
+      const n = p[i + 1] ?? ''
+      if (/[1-9]/.test(n) || (named && n === 'k' && p[i + 2] === '<')) return true
+      i++
+    } else if (c === '[') {
+      for (i++; i < p.length && p[i] !== ']'; i++) if (p[i] === '\\') i++
+    } else if (c === '(' && p[i + 1] === '?' && (p[i + 2] === '=' || p[i + 2] === '!')) {
+      return true
+    }
+  }
+  return false
+}
+
+// A letter's two cases, or null for anything that has no other case (or
+// whose other case isn't a single character).
+function bothCases(c: string): [string, string] | null {
+  const lo = c.toLowerCase()
+  const up = c.toUpperCase()
+  return lo.length === 1 && up.length === 1 && lo !== up ? [lo, up] : null
+}
+
+const otherCase = (c: string) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase())
+
+// "Ignore case" without the `i` flag: outside a character class a letter `x`
+// becomes `[xX]`; inside one each letter gains its other case and a letter
+// range (`a-z`) gains the other-case range. Escapes (`\d`, `\W`, `Å`)
+// and group names (`(?<size>`) are left as written.
+export function caseExpand(p: string): string {
+  let out = ''
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i]
+    if (c === '\\') {
+      out += c + (p[i + 1] ?? '')
+      i++
+      continue
+    }
+    if (c === '(' && p.startsWith('(?<', i) && /[A-Za-z_]/.test(p[i + 3] ?? '')) {
+      const end = p.indexOf('>', i)
+      if (end < 0) return p // invalid anyway; let RegExp report it
+      out += p.slice(i, end + 1)
+      i = end
+      continue
+    }
+    if (c === '[') {
+      let j = i + 1
+      let body = '['
+      if (p[j] === '^') {
+        body += '^'
+        j++
+      }
+      for (; j < p.length && p[j] !== ']'; j++) {
+        const d = p[j]
+        if (d === '\\') {
+          body += d + (p[j + 1] ?? '')
+          j++
+          continue
+        }
+        if (p[j + 1] === '-' && p[j + 2] !== undefined && p[j + 2] !== ']' && p[j + 2] !== '\\') {
+          const hi = p[j + 2]
+          body += `${d}-${hi}`
+          const sameCase = d === d.toLowerCase() ? hi === hi.toLowerCase() : hi === hi.toUpperCase()
+          if (bothCases(d) && bothCases(hi) && sameCase) body += `${otherCase(d)}-${otherCase(hi)}`
+          j += 2
+          continue
+        }
+        const b = bothCases(d)
+        body += b ? b.join('') : d
+      }
+      out += `${body}]`
+      i = j
+      continue
+    }
+    const b = bothCases(c)
+    out += b ? `[${b.join('')}]` : c
+  }
+  return out
+}
+
+// The linear-time engine, when this process has it (the server, once
+// lib/regexSafety.ts has run; never a browser). Re-checked while it isn't
+// there yet, so a compile that happens before the flag is set isn't stuck
+// without it.
+let linearKnown = false
+function linearAvailable(): boolean {
+  if (linearKnown) return true
+  // A browser never has it: don't pay for a thrown error on every call.
+  if (typeof window !== 'undefined') return false
+  try {
+    new RegExp('a', 'l')
+    linearKnown = true
+  } catch {
+    // not available (browser, or the flag isn't set yet)
+  }
+  return linearKnown
+}
+
 type Compiled = { ok: true; re: RegExp } | { ok: false; error: string }
 
 // Compiling is the expensive part, and the generator evaluates the same few
@@ -86,7 +194,9 @@ const CACHE_LIMIT = 500
 const compileCache = new Map<string, Compiled>()
 
 function compile(pattern: string, ignoreCase: boolean): Compiled {
-  const key = `${ignoreCase ? 'i' : '-'}:${pattern}`
+  // The engine is part of the key: nothing compiled before the linear engine
+  // was switched on is reused after it.
+  const key = `${linearAvailable() ? 'l' : '-'}${ignoreCase ? 'i' : '-'}:${pattern}`
   const hit = compileCache.get(key)
   if (hit) return hit
 
@@ -98,10 +208,27 @@ function compile(pattern: string, ignoreCase: boolean): Compiled {
       ok: false,
       error: 'Nested repetition such as (a+)+ is not allowed — it can make feed generation hang',
     }
+  } else if (usesUnsupportedFeature(pattern)) {
+    out = {
+      ok: false,
+      error: 'Backreferences (\\1) and lookahead ((?=…), (?!…)) are not allowed — they can make feed generation hang',
+    }
   } else {
     try {
+      // Validate the pattern as written first, so syntax errors read as the
+      // user typed it rather than as the case-expanded form.
+      new RegExp(pattern, ignoreCase ? 'i' : '')
       // No `g`/`y`: those make RegExp stateful (lastIndex) between calls.
-      out = { ok: true, re: new RegExp(pattern, ignoreCase ? 'i' : '') }
+      const src = ignoreCase ? caseExpand(pattern) : pattern
+      if (linearAvailable()) {
+        try {
+          out = { ok: true, re: new RegExp(src, 'l') }
+        } catch {
+          out = { ok: false, error: 'This pattern uses a feature that is not allowed here — it can make feed generation hang' }
+        }
+      } else {
+        out = { ok: true, re: new RegExp(src) }
+      }
     } catch (err) {
       out = { ok: false, error: err instanceof Error ? err.message : 'Invalid pattern' }
     }

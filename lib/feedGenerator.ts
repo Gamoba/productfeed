@@ -11,6 +11,8 @@ import {
   ruleMatches,
   type FeedFilter,
 } from '@/lib/feedFilters'
+// Linear-time regex engine for user-written extract patterns (lib/regexSafety.ts).
+import '@/lib/regexSafety'
 import { extractWithPatterns, type ExtractConfig } from '@/lib/mappingExtract'
 import { createItemEvaluator, isMappedRef, type EvalMasterField, type ItemEvaluator } from '@/lib/mappingEval'
 import { attachMasterResolvers, loadMasterFieldsForFeed } from '@/lib/masterFields'

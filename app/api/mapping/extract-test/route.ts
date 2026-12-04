@@ -1,3 +1,5 @@
+// Linear-time regex engine for user-written extract patterns (lib/regexSafety.ts).
+import '@/lib/regexSafety'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { getOwnedFeed } from '@/lib/feeds'

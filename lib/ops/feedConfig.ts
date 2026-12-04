@@ -14,6 +14,8 @@ import { clientMessage } from '@/lib/errors'
 import { describeRule, isActiveRule, type FeedFilterRule, rulesReadMasters } from '@/lib/feedFilters'
 import { masterNamesForFeed } from '@/lib/masterFields'
 import { AUTO_SYNC_LABELS, isAutoSyncFrequency, isAutoSyncTime, type AutoSyncFrequency } from '@/lib/syncSchedule'
+// Linear-time regex engine for user-written extract patterns (lib/regexSafety.ts).
+import '@/lib/regexSafety'
 import { patternProblems, type ExtractConfig } from '@/lib/mappingExtract'
 import { assertFrequencyAllowed, LimitError } from '@/lib/ops/limits'
 
