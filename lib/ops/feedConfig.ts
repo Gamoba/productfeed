@@ -18,6 +18,7 @@ import { AUTO_SYNC_LABELS, isAutoSyncFrequency, isAutoSyncTime, type AutoSyncFre
 import '@/lib/regexSafety'
 import { patternProblems, type ExtractConfig } from '@/lib/mappingExtract'
 import { assertFrequencyAllowed, LimitError } from '@/lib/ops/limits'
+import { isFeedFieldName } from '@/lib/feedFieldName'
 
 export type OpContext = { user: User; via?: string }
 /** `upgrade`: set when a plan limit refused the change; where to upgrade.
@@ -64,6 +65,13 @@ export async function applyMappings(
   feedId: string,
   entries: MappingEntry[]
 ): Promise<OpResult> {
+  // The name becomes the field's XML tag, so only valid tag names are saved
+  // (lib/feedFieldName). Removing a field works whatever its name.
+  const badName = entries.find((e) => e.mapping_type !== '' && !isFeedFieldName(e.google_field))
+  if (badName) {
+    return { error: `“${String(badName.google_field).slice(0, 80)}” is not a valid field name. Use letters, numbers and underscores, starting with a letter.` }
+  }
+
   // The fields as they were, so the activity log can say what changed.
   const { data: prevRows } = await db
     .from('feed_mappings')

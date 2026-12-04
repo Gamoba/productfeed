@@ -13,6 +13,7 @@ import {
 } from '@/lib/feedFilters'
 // Linear-time regex engine for user-written extract patterns (lib/regexSafety.ts).
 import '@/lib/regexSafety'
+import { isFeedFieldName } from '@/lib/feedFieldName'
 import { extractWithPatterns, type ExtractConfig } from '@/lib/mappingExtract'
 import { createItemEvaluator, isMappedRef, type EvalMasterField, type ItemEvaluator } from '@/lib/mappingEval'
 import { attachMasterResolvers, loadMasterFieldsForFeed } from '@/lib/masterFields'
@@ -100,8 +101,14 @@ async function resolveFeedBaseUrl(
   return domain?.trim() ? domain.trim() : null
 }
 
+// Characters XML 1.0 doesn't allow at all, even escaped: C0 controls other than
+// tab, LF and CR, and U+FFFE/U+FFFF. One of these in a Shopify description
+// (pasted text often carries \x0B or \x08) makes the whole feed unreadable.
+const XML_INVALID = /[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g
+
 function xmlEscape(str: string): string {
   return str
+    .replace(XML_INVALID, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -190,8 +197,8 @@ async function resolvedValue(
 function xmlLine(field: string, value: string): string {
   // User-defined custom fields (saved as "custom:foo") are written without
   // the g: namespace — they're not part of the Google Shopping spec, so the
-  // tag is just the bare name. Validation client-side restricts the suffix
-  // to [A-Za-z0-9_], which is XML-safe.
+  // tag is just the bare name. Field names are checked on save and on load
+  // (lib/feedFieldName), so `field` is a valid tag name here.
   if (field.startsWith('custom:')) {
     const tag = field.slice('custom:'.length)
     return `      <g:${tag}>${xmlEscape(value)}</g:${tag}>`
@@ -740,8 +747,10 @@ export async function generateFeed(feedId: string, input: FeedInput = {}): Promi
     (shopSettingsData?.market_url as string | null) ?? null
   )
 
+  // A field whose name isn't a valid tag is left out of the XML (see
+  // lib/feedFieldName); saving refuses such names, this covers older rows.
   const mappings = ((mappingsData ?? []) as FeedMapping[]).filter(
-    (m) => m.mapping_type && m.mapping_type !== ('' as MappingType)
+    (m) => m.mapping_type && m.mapping_type !== ('' as MappingType) && isFeedFieldName(m.google_field)
   )
   const masters = await loadMasterFieldsForFeed(db, feedId)
 

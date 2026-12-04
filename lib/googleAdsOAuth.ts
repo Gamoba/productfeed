@@ -16,6 +16,7 @@ export const GA_CONNECT_ERRORS = {
   no_code: 'Google returned no code. Try connecting again.',
   session: 'Your session has expired. Sign in again.',
   not_found: 'The feed was not found.',
+  not_manager: 'Only owners and admins can connect Google Ads.',
   rejected: 'Google rejected the authorisation. Try connecting again.',
   no_refresh_token:
     'Google did not return a refresh token. Remove the app’s access at myaccount.google.com/permissions and connect again.',

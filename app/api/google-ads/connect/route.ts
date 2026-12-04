@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { getOwnedFeed } from '@/lib/feeds'
+import { canManageShop, getOwnedFeed } from '@/lib/feeds'
 import {
   buildAuthUrl,
   newState,
@@ -32,6 +32,14 @@ export async function GET(req: Request) {
 
     const feed = await getOwnedFeed(user.id, feedId)
     if (!feed) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    // The connection is shared by every feed in the account, so replacing it is
+    // for owners and admins, like a shop's Shopify connection (security review,
+    // 4 Dec 2026). This is a browser navigation: go back to the page with a code.
+    if (!(await canManageShop(user.id, feed.account_id, feedId))) {
+      const back = new URL(`/feed/${feedId}/google-ads`, url.origin)
+      back.searchParams.set('ga_error', 'not_manager')
+      return NextResponse.redirect(back)
+    }
 
     const { id: clientId } = oauthClientConfig()
     const redirect = redirectUri(req.url)

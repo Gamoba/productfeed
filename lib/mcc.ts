@@ -20,7 +20,7 @@ import { AppError, dbError } from '@/lib/errors'
 import { getAccountRole } from '@/lib/accounts'
 import { requirePlatformAdmin } from '@/lib/platformAdmin'
 import { dropFutureParts } from '@/lib/commissions'
-import { sendEmail } from '@/lib/email'
+import { emailName, sendEmail } from '@/lib/email'
 import { newAccessCode } from '@/lib/accessCode'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -132,9 +132,9 @@ export async function inviteMcc(
   const link = `${origin}/mcc/accept?token=${token}`
   const sent = await sendEmail({
     to: [email],
-    subject: `${name} is invited to Kompara as an agency`,
+    subject: `${emailName(name, 'Your agency')} is invited to Kompara as an agency`,
     paragraphs: [
-      `You're invited to set up ${name} as an agency on Kompara. As an agency you manage your clients' product feeds and earn a share of what the clients you refer pay.`,
+      `You're invited to set up ${emailName(name, 'your agency')} as an agency on Kompara. As an agency you manage your clients' product feeds and earn a share of what the clients you refer pay.`,
       `Sign in with this email address and open the link below. It works once and for ${INVITE_DAYS} days.`,
     ],
     button: { label: 'Set up the agency', url: link },
@@ -263,9 +263,9 @@ export async function requestAccess(
 
   const emailed = await sendEmail({
     to: await managerEmails(db, client.id),
-    subject: `${mcc.name} asks for access to ${client.name} on Kompara`,
+    subject: `${emailName(mcc.name, 'An agency')} asks for access to ${emailName(client.name, 'your account')} on Kompara`,
     paragraphs: [
-      `${mcc.name} has asked for access to ${client.name}'s product feeds on Kompara, using your access code.`,
+      `${emailName(mcc.name, 'An agency')} has asked for access to ${emailName(client.name, 'your account')}'s product feeds on Kompara, using your access code.`,
       `Approve it to let them work on all your shops, or on one feed only. Nothing changes until you approve.`,
     ],
     button: { label: 'Review the request', url: `${origin}/agency/access` },

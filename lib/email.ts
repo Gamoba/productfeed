@@ -30,6 +30,18 @@ function getTransport() {
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+// A name someone chose themselves (account name, their own full_name, which
+// any user can change through Supabase) as it may appear in an email: one
+// line, no control characters, at most 60 characters. The emails go out from
+// Kompara's address to anyone who is invited, so a name must not be able to
+// carry a whole message (security review, 4 Dec 2026). HTML is escaped
+// separately, in sendEmail.
+export function emailName(s: string | null | undefined, fallback = ''): string {
+  const clean = (s ?? '').replace(/[\x00-\x1F\x7F]+/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!clean) return fallback
+  return clean.length > 60 ? `${clean.slice(0, 59).trimEnd()}…` : clean
+}
+
 // A short, plain email: a few paragraphs and one button. Text and HTML parts.
 export async function sendEmail(input: {
   to: string[]

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { SetupStepFooter } from '@/app/components/SetupStepFooter'
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, useTransition } from 'react'
 import { saveMappings, type MappingEntry } from './actions'
+import { CUSTOM_FIELD_NAME_RE } from '@/lib/feedFieldName'
 import {
   configTransforms,
   TRANSFORM_LABELS,
@@ -4785,8 +4786,8 @@ export default function MappingClient({
   function addCustomField(rawName: string): string | null {
     const trimmed = rawName.trim()
     if (!trimmed) return 'The field name can’t be empty'
-    if (!/^[a-zA-Z0-9_]+$/.test(trimmed)) {
-      return 'Letters, numbers and underscores only. No spaces or special characters.'
+    if (!CUSTOM_FIELD_NAME_RE.test(trimmed)) {
+      return 'Letters, numbers and underscores only, starting with a letter (at most 64).'
     }
     const fullKey = `custom:${trimmed}`
     if (customFields.includes(fullKey)) return 'The field already exists'

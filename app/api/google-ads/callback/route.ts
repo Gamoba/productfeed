@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedFeed } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedFeed } from '@/lib/feeds'
 import { saveConnection, getFeedSettings, saveFeedSettings } from '@/lib/feedGoogleAds'
 import {
   exchangeCode,
@@ -66,6 +66,8 @@ export async function GET(req: Request) {
 
     const feed = await getOwnedFeed(user.id, state.feedId)
     if (!feed) return fail(null, 'not_found')
+    // Checked again here: the role may have changed since the connect started.
+    if (!(await canManageShop(user.id, feed.account_id, state.feedId))) return fail(state.feedId, 'not_manager')
 
     const { refreshToken } = await exchangeCode(code, redirectUri(req.url))
 

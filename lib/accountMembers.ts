@@ -29,7 +29,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { AppError, dbError } from '@/lib/errors'
 import { getAccountRole, type AccountRole } from '@/lib/accounts'
 import { assertCanAddMember } from '@/lib/ops/limits'
-import { sendEmail } from '@/lib/email'
+import { emailName, sendEmail } from '@/lib/email'
 
 export type MemberRow = {
   userId: string
@@ -221,11 +221,13 @@ async function issueInvite(
   if (error) dbError('issueInvite insert', error)
 
   const link = acceptUrl(origin, token)
+  const account = emailName(accountName, 'an account')
+  const by = emailName(actor.name)
   const sent = await sendEmail({
     to: [email],
-    subject: `You're invited to ${accountName} on Kompara`,
+    subject: `You're invited to ${account} on Kompara`,
     paragraphs: [
-      `${actor.name ? `${actor.name} has invited you` : 'You are invited'} to work in ${accountName} on Kompara, as ${ROLE_NAME[role]}.`,
+      `${by ? `${by} has invited you` : 'You are invited'} to work in ${account} on Kompara, as ${ROLE_NAME[role]}.`,
       `Sign in with this email address and open the link below to accept. It works once and for ${INVITE_DAYS} days. Nothing changes until you accept.`,
     ],
     button: { label: 'Accept the invitation', url: link },
