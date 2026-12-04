@@ -39,6 +39,8 @@ export type AgencyShop = {
    * still sees who it is.
    */
   planEnded?: boolean
+  /** Owner or admin of the shop (may delete it); set by the dashboard page. */
+  canManage?: boolean
 }
 
 export type AgencyOverview = {

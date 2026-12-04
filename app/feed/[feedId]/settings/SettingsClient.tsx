@@ -30,6 +30,8 @@ type ShopSettings = {
 
 type AdsState = {
   hasConnection: boolean
+  /** Owner or admin: may connect or reconnect (the connect route checks too). */
+  canConnect: boolean
   connectionError: string | null
   customerId: string | null
   customerName: string | null
@@ -521,9 +523,13 @@ export function SettingsClient({
                 The feed has no Google Ads connection. Once it is approved, you choose the account here. We only read data and never
                 change anything in the account.
               </p>
-              <a href={`/api/google-ads/connect?feedId=${feedId}`} className="wl-btn-primary">
-                Connect Google Ads
-              </a>
+              {ads.canConnect ? (
+                <a href={`/api/google-ads/connect?feedId=${feedId}`} className="wl-btn-primary">
+                  Connect Google Ads
+                </a>
+              ) : (
+                <p>Only owners and admins of the shop can connect Google Ads.</p>
+              )}
             </div>
           ) : (
             <>
@@ -574,9 +580,11 @@ export function SettingsClient({
                 The filter decides which figures are fetched for the feed. Use it when one account covers several countries.
                 {ads.lastSyncedAt && <> Last fetched {formatWhen(ads.lastSyncedAt)}.</>}
                 {ads.lastSyncError && <span className="neg"> The last fetch failed: {ads.lastSyncError}</span>}{' '}
-                <a href={`/api/google-ads/connect?feedId=${feedId}`} className="link">
-                  Reconnect
-                </a>
+                {ads.canConnect && (
+                  <a href={`/api/google-ads/connect?feedId=${feedId}`} className="link">
+                    Reconnect
+                  </a>
+                )}
               </p>
             </>
           )}

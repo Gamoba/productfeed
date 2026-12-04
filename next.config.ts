@@ -7,9 +7,9 @@ import type { NextConfig } from "next";
 //   frame and trick a signed-in user into clicking, e.g. "Allow" on the
 //   Claude-access consent page or a button on the users page. Nothing frames
 //   the app's own pages.
-// - The CSP has ONLY frame-ancestors for now: a full policy (scripts, styles,
-//   connections) needs testing against everything the app loads, and is a
-//   separate step.
+// - The full Content-Security-Policy (with frame-ancestors) is set for pages
+//   in proxy.ts, because it needs a fresh nonce per request. Responses that
+//   aren't pages (API, feed XML) are covered by X-Frame-Options here.
 // - nosniff: responses are read as the content type they declare.
 // - Referrer-Policy: other sites see only the origin, never a path with a
 //   token in it (/invite/accept?token=…, /mcc/accept?token=…).
@@ -18,7 +18,6 @@ import type { NextConfig } from "next";
 // HSTS is already sent by Vercel.
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },

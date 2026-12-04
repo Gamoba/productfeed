@@ -20,6 +20,8 @@ export type ConnectionsState = {
   feeds: number
   /** Feed count per channel id. */
   channels: Record<string, number>
+  /** Owner or admin: may connect or change the shop's source. */
+  canManage: boolean
 }
 
 // The catalogue, from the prototype. Only a few entries exist in Kompara
@@ -190,7 +192,12 @@ export function ConnectionsClient({ initial }: { initial: ConnectionsState }) {
             <div className="cn-card-h">
               <div>
                 <h3>{g}</h3>
-                {GROUP_NOTE[g] && <small>{GROUP_NOTE[g]}</small>}
+                {GROUP_NOTE[g] && (
+                  <small>
+                    {GROUP_NOTE[g]}
+                    {g === 'Shop systems' && !s.canManage && ' Only owners and admins of the shop can change it.'}
+                  </small>
+                )}
               </div>
               <span className="cn-muted num">{formatNumber(list.length)}</span>
             </div>
@@ -207,6 +214,7 @@ export function ConnectionsClient({ initial }: { initial: ConnectionsState }) {
                     </small>
                   </span>
                   {x.action &&
+                    (x.action.href || s.canManage) &&
                     (x.action.href ? (
                       <Link href={x.action.href} className="link">
                         {x.action.label}
@@ -228,7 +236,7 @@ export function ConnectionsClient({ initial }: { initial: ConnectionsState }) {
         and never shown again.
       </p>
 
-      {connect && (
+      {connect && s.canManage && (
         <ProjectConnectModal
           projectId={s.projectId}
           mode={s.status === 'connected' || s.status === 'error' ? 'rotate' : 'connect'}

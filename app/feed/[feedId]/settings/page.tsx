@@ -1,6 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedFeed } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedFeed } from '@/lib/feeds'
 import { frequencyAllowed, getEntitlements } from '@/lib/entitlements'
 import { AUTO_SYNC_FREQUENCIES } from '@/lib/syncSchedule'
 import { getConnection, getFeedSettings } from '@/lib/feedGoogleAds'
@@ -119,6 +119,8 @@ export default async function FeedSettingsPage({
       perfSchedule={perfSchedule}
       ads={{
         hasConnection: !!connection,
+        // Connecting replaces the account's shared connection: owners and admins.
+        canConnect: await canManageShop(user.id, feed.account_id, feedId),
         connectionError: connection?.status === 'error' ? (connection.last_error ?? 'Connection failing') : null,
         customerId: ads?.customer_id ?? null,
         customerName: ads?.customer_name ?? null,

@@ -48,6 +48,8 @@ type Props = {
   windows: Window[]
   connected: boolean
   hasConnection: boolean
+  /** Owner or admin: may connect or reconnect Google Ads. */
+  canConnect: boolean
   setupIssues: string[]
   connectError: string | null
   justConnected: boolean
@@ -237,6 +239,7 @@ export function GoogleAdsClient({
   windows,
   connected,
   hasConnection,
+  canConnect,
   setupIssues,
   connectError,
   justConnected,
@@ -534,6 +537,7 @@ export function GoogleAdsClient({
           <GoogleAdsSetup
             feedId={feedId}
             hasConnection={hasConnection}
+            canConnect={canConnect}
             current={{
               customerId: settings?.customerId ?? null,
               roasActions: settings?.roasActions ?? [],

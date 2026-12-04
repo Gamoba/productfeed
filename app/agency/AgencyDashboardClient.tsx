@@ -279,17 +279,19 @@ function ShopRow({
               >
                 Rename
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="shell-menu-item neg"
-                onClick={() => {
-                  close()
-                  setDialog('delete')
-                }}
-              >
-                Delete {n.one}
-              </button>
+              {shop.canManage && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="shell-menu-item neg"
+                  onClick={() => {
+                    close()
+                    setDialog('delete')
+                  }}
+                >
+                  Delete {n.one}
+                </button>
+              )}
             </>
           )}
         </Popover>

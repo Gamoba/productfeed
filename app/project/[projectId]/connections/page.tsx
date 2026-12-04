@@ -1,6 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedProject } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedProject } from '@/lib/feeds'
 import { getConnection } from '@/lib/feedGoogleAds'
 import { ConnectionsClient, type ConnectionsState } from './ConnectionsClient'
 
@@ -52,6 +52,8 @@ export default async function ConnectionsPage({ params }: { params: Promise<{ pr
     adsFeeds: (adsFeeds ?? []).length,
     feeds: feedRows.length,
     channels,
+    // Changing the source is for owners and admins (the API checks too).
+    canManage: await canManageShop(user.id, project.account_id),
   }
 
   return <ConnectionsClient initial={state} />

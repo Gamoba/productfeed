@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
+import { connection } from 'next/server'
 import './globals.css'
 import { AppShell } from './components/AppShell'
 
@@ -32,7 +33,12 @@ export const metadata: Metadata = {
   description: 'Google Shopping Feed Generator',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Every page renders per request, so it gets the Content-Security-Policy
+  // nonce proxy.ts makes (a page built ahead of time would have none, and its
+  // scripts would be blocked). Nearly every page reads the sign-in cookie and
+  // renders per request anyway.
+  await connection()
   return (
     <html lang="en" className={`${outfit.variable} ${jetbrains.variable} h-full antialiased`}>
       <body className="h-full" suppressHydrationWarning>

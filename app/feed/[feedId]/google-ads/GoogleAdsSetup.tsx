@@ -15,6 +15,8 @@ type Account = {
 type Props = {
   feedId: string
   hasConnection: boolean
+  /** Owner or admin: may connect or reconnect (the connect route checks too). */
+  canConnect: boolean
   current: {
     customerId: string | null
     roasActions: string[]
@@ -27,7 +29,7 @@ type Props = {
 const fmtId = (id: string) =>
   id.length === 10 ? `${id.slice(0, 3)}-${id.slice(3, 6)}-${id.slice(6)}` : id
 
-export function GoogleAdsSetup({ feedId, hasConnection, current, onDone }: Props) {
+export function GoogleAdsSetup({ feedId, hasConnection, canConnect, current, onDone }: Props) {
   const router = useRouter()
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [customerId, setCustomerId] = useState(current.customerId ?? '')
@@ -112,12 +114,18 @@ export function GoogleAdsSetup({ feedId, hasConnection, current, onDone }: Props
           <p style={{ fontSize: '13px', color: 'var(--ink-muted)' }}>
             We only read data. Nothing in the Google Ads account is ever changed.
           </p>
-          <a
-            href={`/api/google-ads/connect?feedId=${feedId}`}
-            className="wl-btn-primary inline-block"
-          >
-            Connect Google Ads →
-          </a>
+          {canConnect ? (
+            <a
+              href={`/api/google-ads/connect?feedId=${feedId}`}
+              className="wl-btn-primary inline-block"
+            >
+              Connect Google Ads →
+            </a>
+          ) : (
+            <p style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
+              Only owners and admins of the shop can connect Google Ads. Ask one of them to connect it.
+            </p>
+          )}
         </div>
       </div>
     )
@@ -179,9 +187,11 @@ export function GoogleAdsSetup({ feedId, hasConnection, current, onDone }: Props
           <button onClick={save} disabled={!customerId || saving} className="wl-btn-primary">
             {saving ? 'Fetching figures…' : 'Save and fetch figures'}
           </button>
-          <a href={`/api/google-ads/connect?feedId=${feedId}`} className="wl-btn-secondary">
-            Reconnect
-          </a>
+          {canConnect && (
+            <a href={`/api/google-ads/connect?feedId=${feedId}`} className="wl-btn-secondary">
+              Reconnect
+            </a>
+          )}
         </div>
 
         <p style={{ fontSize: '12px', color: 'var(--ink-muted)', lineHeight: 1.5 }}>

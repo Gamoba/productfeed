@@ -1,6 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedProject } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedProject } from '@/lib/feeds'
 import { loadFeedList } from '@/lib/feedList'
 import { ShopFeedsClient } from './ShopFeedsClient'
 
@@ -24,6 +24,18 @@ export default async function ProjectPage({
   // failure the client fetches it itself, as before.
   const initialFeeds = await loadFeedList(adminDb(), [project.id]).catch(() => null)
 
+  // Changing the source and deleting feeds are for owners and admins (the API
+  // refuses everyone else); plain members don't see those buttons. An agency
+  // admin with a feed-only grant may delete that one feed.
+  const canManage = await canManageShop(user.id, project.account_id)
+  const manageableFeedIds = canManage
+    ? null
+    : (
+        await Promise.all(
+          (initialFeeds ?? []).map(async (f) => ((await canManageShop(user.id, project.account_id, f.id)) ? f.id : null))
+        )
+      ).filter((id): id is string => id !== null)
+
   return (
     <ShopFeedsClient
       projectId={project.id}
@@ -34,6 +46,8 @@ export default async function ProjectPage({
       connectionStatus={project.connection_status}
       lastVerifiedAt={project.last_verified_at}
       initialFeeds={initialFeeds}
+      canManage={canManage}
+      manageableFeedIds={manageableFeedIds}
     />
   )
 }

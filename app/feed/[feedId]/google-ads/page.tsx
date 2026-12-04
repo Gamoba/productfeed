@@ -1,6 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
-import { adminDb, getOwnedFeed } from '@/lib/feeds'
+import { adminDb, canManageShop, getOwnedFeed } from '@/lib/feeds'
 import { getFeedSettings } from '@/lib/feedGoogleAds'
 import { gaConnectErrorMessage } from '@/lib/googleAdsOAuth'
 import { missingSetup } from '@/lib/googleAdsSync'
@@ -65,6 +65,9 @@ export default async function GoogleAdsPage({
   const setupIssues = missingSetup(settings)
 
   const hasConnection = !!settings?.connection_id
+  // Connecting replaces the account's shared Google Ads connection: owners and
+  // admins only (the connect route refuses everyone else).
+  const canConnect = await canManageShop(user.id, feed.account_id, feedId)
   const connected = !!settings?.customer_id
 
   if (!connected) {
@@ -75,6 +78,7 @@ export default async function GoogleAdsPage({
         windows={WINDOWS}
         connected={false}
         hasConnection={hasConnection}
+        canConnect={canConnect}
         setupIssues={setupIssues}
         connectError={gaConnectErrorMessage(ga_error)}
         justConnected={ga_connected === '1'}
@@ -183,6 +187,7 @@ export default async function GoogleAdsPage({
       windows={WINDOWS}
       connected
       hasConnection={hasConnection}
+      canConnect={canConnect}
       setupIssues={setupIssues}
       connectError={gaConnectErrorMessage(ga_error)}
       justConnected={ga_connected === '1'}

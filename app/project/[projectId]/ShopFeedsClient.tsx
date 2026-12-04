@@ -54,6 +54,8 @@ export function ShopFeedsClient({
   connectionStatus: initialStatus,
   lastVerifiedAt: initialVerifiedAt,
   initialFeeds,
+  canManage = true,
+  manageableFeedIds = null,
 }: {
   projectId: string
   projectName: string
@@ -64,6 +66,10 @@ export function ShopFeedsClient({
   lastVerifiedAt: string | null
   /** The list, rendered with the page; null makes the client fetch it. */
   initialFeeds?: FeedListItem[] | null
+  /** Owner or admin: may change the source and delete feeds (the API checks too). */
+  canManage?: boolean
+  /** When not canManage: feeds this user may still delete (agency feed-only grant). */
+  manageableFeedIds?: string[] | null
 }) {
   const [shopUrl, setShopUrl] = useState(initialShopUrl)
   const [sourceType, setSourceType] = useState<ProjectSource>(initialSourceType)
@@ -202,9 +208,11 @@ export function ShopFeedsClient({
           </p>
         </div>
         <div className="sf-actions">
-          <button type="button" className="wl-btn-secondary" onClick={() => setConnectOpen(true)}>
-            {connected ? 'Change source' : 'Connect source'}
-          </button>
+          {canManage && (
+            <button type="button" className="wl-btn-secondary" onClick={() => setConnectOpen(true)}>
+              {connected ? 'Change source' : 'Connect source'}
+            </button>
+          )}
           <button
             type="button"
             className="wl-btn-primary"
@@ -232,13 +240,13 @@ export function ShopFeedsClient({
         <p className="note warn">
           <b>Shopify no longer accepts the connection.</b> None of the shop&apos;s feeds can sync until it is
           reconnected. The app has probably been uninstalled from the shop, or its token or secret changed in
-          Shopify. Reconnect under Change source.
+          Shopify. {canManage ? 'Reconnect under Change source.' : 'Ask an owner or admin of the shop to reconnect it.'}
         </p>
       )}
       {!connected && status !== 'error' && (
         <p className="note">
           Connect the shop to a source before you create feeds: a Shopify store through a Shopify app, or a
-          public product feed URL.
+          public product feed URL.{canManage ? '' : ' Only owners and admins of the shop can connect it.'}
         </p>
       )}
       {connected && isFeedUrl && productCount !== null && (
@@ -327,7 +335,7 @@ export function ShopFeedsClient({
                       </td>
                     </tr>
                   ) : (
-                    g.feeds.map((f) => <FeedTableRow key={f.id} feed={f} onPatched={patched} onDeleted={deleted} />)
+                    g.feeds.map((f) => <FeedTableRow key={f.id} feed={f} canDelete={canManage || (manageableFeedIds ?? []).includes(f.id)} onPatched={patched} onDeleted={deleted} />)
                   )}
                 </tbody>
               ))}
@@ -349,7 +357,7 @@ export function ShopFeedsClient({
           onClose={() => setWizardMarket(undefined)}
         />
       )}
-      {connectOpen && (
+      {connectOpen && canManage && (
         <ProjectConnectModal
           projectId={projectId}
           mode={connected ? 'rotate' : 'connect'}
@@ -438,10 +446,12 @@ function FeedStatus({ feed }: { feed: FeedRow }) {
 
 function FeedTableRow({
   feed,
+  canDelete,
   onPatched,
   onDeleted,
 }: {
   feed: FeedRow
+  canDelete: boolean
   onPatched: (u: PatchedFeed) => void
   onDeleted: (id: string) => void
 }) {
@@ -524,9 +534,11 @@ function FeedTableRow({
               <button type="button" role="menuitem" className="shell-menu-item" onClick={() => { close(); setDialog('describe') }}>
                 Edit description
               </button>
-              <button type="button" role="menuitem" className="shell-menu-item neg" onClick={() => { close(); setDialog('delete') }}>
-                Delete feed
-              </button>
+              {canDelete && (
+                <button type="button" role="menuitem" className="shell-menu-item neg" onClick={() => { close(); setDialog('delete') }}>
+                  Delete feed
+                </button>
+              )}
             </>
           )}
         </Popover>
