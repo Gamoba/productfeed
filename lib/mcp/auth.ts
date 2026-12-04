@@ -29,11 +29,19 @@ export function mcpResourceMetadata(req: Request) {
 
 export type McpCaller = {
   user: User
-  /** OAuth client that holds the token (e.g. Claude), when the token says. */
-  clientId: string | null
+  /** OAuth client that holds the token (e.g. Claude). */
+  clientId: string
 }
 
-// The user behind a Bearer token, or null when it is missing or invalid.
+// The user behind a Bearer token, or null when it is missing, invalid, or not
+// a token issued to an OAuth client.
+//
+// Only OAuth tokens: Supabase puts a client_id claim in a token it issues to
+// an OAuth client (after the consent page), and never in an ordinary browser
+// sign-in token. Accepting any valid token let a browser session token work
+// here too, outside the connected-apps list and its "disconnect" (security
+// review, 3 Dec 2026). The claim can't be forged: the token's signature was
+// checked by getUser first.
 export async function verifyMcpRequest(req: Request): Promise<McpCaller | null> {
   const header = req.headers.get('authorization') ?? ''
   const match = header.match(/^Bearer\s+(.+)$/i)
@@ -42,11 +50,16 @@ export async function verifyMcpRequest(req: Request): Promise<McpCaller | null> 
 
   const { data, error } = await adminDb().auth.getUser(token)
   if (error || !data.user) return null
-  return { user: data.user, clientId: clientIdOf(token) }
+  const clientId = clientIdOf(token)
+  if (!clientId) {
+    console.warn('[mcp] refused a sign-in token that was not issued to an OAuth client')
+    return null
+  }
+  return { user: data.user, clientId }
 }
 
-// client_id claim of a Supabase OAuth access token. Only read for labelling
-// (which assistant made a change); the token was already verified above.
+// client_id claim of a Supabase OAuth access token (read after the token was
+// verified above).
 function clientIdOf(token: string): string | null {
   try {
     const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')) as { client_id?: unknown }
