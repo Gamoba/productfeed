@@ -16,7 +16,7 @@ import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { AppError, dbError } from '@/lib/errors'
 import { getAccountRole } from '@/lib/accounts'
-import { stripe, stripeLivemode } from '@/lib/stripe'
+import { billingConfigured, stripe, stripeLivemode } from '@/lib/stripe'
 import { dropFutureParts, recordCreditNote, recordPaidInvoice } from '@/lib/commissions'
 import { accountAddons, listAddons, reconcileAddonItems, type Addon, type AccountAddon } from '@/lib/addons'
 import {
@@ -570,12 +570,110 @@ export type BillingUsage = {
   cheaper: PlanSuggestion | null
 }
 
+export type OverLimit = { what: 'shops' | 'feeds' | 'users'; have: number; limit: number }
+
+/** A plan change waiting for the end of the period (a downgrade in the portal, D5). */
+export type ScheduledChange = {
+  planId: string
+  planName: string
+  interval: Interval
+  /** When it takes effect (ISO). */
+  at: string
+  /** What the account has today above the new plan's limits (add-ons included). */
+  over: OverLimit[]
+}
+
 export type BillingDetail = {
   usage: BillingUsage
   /** What the account has now. */
   addons: AccountAddon[]
   /** What it could add (active, self-serve, priced for its interval). */
   catalogue: Addon[]
+  scheduled: ScheduledChange | null
+}
+
+// What the account uses today against the limits plans set.
+export async function accountUsage(db: SupabaseClient, accountId: string): Promise<{ shops: number; feeds: number; users: number }> {
+  const [shops, feeds, users] = await Promise.all([
+    db.from('projects').select('id', { count: 'exact', head: true }).eq('account_id', accountId),
+    db.from('feeds').select('id, projects!inner(account_id)', { count: 'exact', head: true }).eq('projects.account_id', accountId),
+    db.from('account_members').select('user_id', { count: 'exact', head: true }).eq('account_id', accountId),
+  ])
+  if (shops.error) dbError('accountUsage shops', shops.error)
+  if (feeds.error) dbError('accountUsage feeds', feeds.error)
+  if (users.error) dbError('accountUsage users', users.error)
+  return { shops: shops.count ?? 0, feeds: feeds.count ?? 0, users: users.count ?? 0 }
+}
+
+// What the account has above a plan's limits, add-ons included. Agencies'
+// users are unlimited (lib/ops/limits.ts), so they're not counted for an MCC.
+export function overLimits(
+  plan: Pick<Plan, 'shopLimit' | 'feedLimit' | 'userLimit'>,
+  usage: { shops: number; feeds: number; users: number },
+  addons: AccountAddon[],
+  isMcc = false
+): OverLimit[] {
+  const extra = (k: 'shopDelta' | 'feedDelta' | 'userDelta') => addons.reduce((n, a) => n + a[k] * a.quantity, 0)
+  const out: OverLimit[] = []
+  const check = (what: OverLimit['what'], limit: number | null, have: number, delta: number) => {
+    if (limit !== null && have > limit + delta) out.push({ what, have, limit: limit + delta })
+  }
+  check('shops', plan.shopLimit, usage.shops, extra('shopDelta'))
+  check('feeds', plan.feedLimit, usage.feeds, extra('feedDelta'))
+  if (!isMcc) check('users', plan.userLimit, usage.users, extra('userDelta'))
+  return out
+}
+
+// A change Stripe has scheduled for the end of the period (the portal's
+// "downgrades at period end", D5): the subscription's next schedule phase,
+// when its plan or interval differs from today's. Read live from Stripe when
+// Billing loads; null when there is none or Stripe can't be reached.
+async function scheduledChange(
+  db: SupabaseClient,
+  accountId: string,
+  plans: Plan[],
+  addons: AccountAddon[]
+): Promise<ScheduledChange | null> {
+  if (!billingConfigured()) return null
+  const { data: row } = await db
+    .from('subscriptions')
+    .select('plan_id, interval, stripe_subscription_id, accounts!inner(type)')
+    .eq('account_id', accountId)
+    .eq('kind', 'plan')
+    .eq('livemode', stripeLivemode())
+    .in('status', LIVE_STATUSES)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const sub = row as unknown as { plan_id: string; interval: Interval; stripe_subscription_id: string | null; accounts: { type: string } | null } | null
+  if (!sub?.stripe_subscription_id) return null
+  try {
+    const s = await stripe().subscriptions.retrieve(sub.stripe_subscription_id, { expand: ['schedule'] })
+    const schedule = s.schedule && typeof s.schedule !== 'string' ? s.schedule : null
+    if (!schedule) return null
+    const now = Date.now() / 1000
+    const next = schedule.phases.find((p) => p.start_date > now)
+    if (!next) return null
+    const priceIds = next.items.map((i) => (typeof i.price === 'string' ? i.price : i.price.id))
+    const byPrice = await plansByPrice(db, priceIds)
+    const planPriceId = priceIds.find((id) => byPrice.has(id))
+    if (!planPriceId) return null
+    const planId = byPrice.get(planPriceId)!
+    const plan = plans.find((p) => p.id === planId)
+    const interval = plan?.prices.find((p) => p.stripePriceId === planPriceId)?.interval ?? sub.interval
+    if (planId === sub.plan_id && interval === sub.interval) return null
+    const usage = await accountUsage(db, accountId)
+    return {
+      planId,
+      planName: plan?.name ?? planId,
+      interval,
+      at: new Date(next.start_date * 1000).toISOString(),
+      over: plan ? overLimits(plan, usage, addons, sub.accounts?.type === 'mcc') : [],
+    }
+  } catch (err) {
+    console.error('[billing] scheduled change:', err)
+    return null
+  }
 }
 
 // Everything the Billing page shows besides the plan itself: this month's SKU
@@ -595,6 +693,7 @@ export async function getBillingDetail(db: SupabaseClient, accountId: string): P
     usage: { month, basis, charges, cheaper: cheaperPlan(basis, plans, addons) },
     addons,
     catalogue: catalogue.filter((a) => a.selfServe),
+    scheduled: await scheduledChange(db, accountId, plans, addons),
   }
 }
 

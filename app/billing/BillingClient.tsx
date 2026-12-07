@@ -142,6 +142,7 @@ export function BillingClient({ billing, plans, canManage, configured, detail, u
           {subscription.status === 'past_due' && (
             <p className="note warn">Stripe couldn&rsquo;t take the last payment. Update your card under Manage billing.</p>
           )}
+          {detail.scheduled && <ScheduledNote change={detail.scheduled} current={current?.name ?? 'your plan'} />}
           {current && <PlanLimits plan={current} addons={detail.addons} />}
           {!canManage && <p className="bl-sub">Owners and admins can change the plan.</p>}
         </section>
@@ -272,6 +273,36 @@ export function BillingClient({ billing, plans, canManage, configured, detail, u
             })}
           </div>
         </>
+      )}
+    </div>
+  )
+}
+
+// A plan change Stripe has scheduled for the end of the period (a downgrade
+// chosen in the portal, D5), and what the account has above the new plan's
+// limits. Nothing is removed when it starts; adding more is refused until the
+// account is back under the limit (lib/ops/limits.ts).
+function ScheduledNote({ change, current }: { change: NonNullable<BillingDetail['scheduled']>; current: string }) {
+  const when = date(change.at)
+  const word = { shops: ['shop', 'shops'], feeds: ['feed', 'feeds'], users: ['user', 'users'] } as const
+  const n = (k: keyof typeof word, v: number) => `${num.format(v)} ${v === 1 ? word[k][0] : word[k][1]}`
+  return (
+    <div className={change.over.length ? 'note warn' : 'note'}>
+      <p className="bl-note-p">
+        Changes to <b>{change.planName}</b> ({change.interval === 'year' ? 'yearly' : 'monthly'}) on {when}. You keep {current}{' '}
+        until then. To stay on {current}, cancel the change under Manage billing.
+      </p>
+      {change.over.length > 0 && (
+        <p className="bl-note-p">
+          {change.planName} includes{' '}
+          {change.over.map((o, i) => (
+            <span key={o.what}>
+              {i > 0 ? (i === change.over.length - 1 ? ' and ' : ', ') : ''}
+              {n(o.what, o.limit)} (you have {num.format(o.have)})
+            </span>
+          ))}
+          . Nothing is removed on {when}, but you can&rsquo;t add more until you&rsquo;re under the limit.
+        </p>
       )}
     </div>
   )

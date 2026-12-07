@@ -44,8 +44,11 @@ Supabase access token for that user. Every tool starts from that user and uses
   - `recalculate_labels`: re-applies the label rules to figures already fetched
 
 Every write becomes a row in `mcp_changes`:
-- **"Apply without approval" off** (`accounts.mcp_auto_apply`, the default): the row waits on Shop › API / MCP until a member approves or rejects it.
-- **The setting on** (only owners and admins can switch it): the change applies at once.
+- **"Apply without approval" on** (`accounts.mcp_auto_apply`, the default since migration 071): the change applies at once. Claude asks the person before each write tool call, and that is the check, so people can work from Claude alone.
+- **The setting off** (only owners and admins can switch it, on Shop › API / MCP): the row waits there until a member approves or rejects it. For agencies that want a second person to look at every change.
+
+The setting is deliberately not an MCP tool, and there is no approve tool: an
+assistant must not be able to switch off or answer its own check.
 
 Either way it is logged in the Activity log as "Name via Claude". The changes run
 through `lib/ops` (`feedConfig.ts`, `labels.ts`, `titles.ts`), which call the same

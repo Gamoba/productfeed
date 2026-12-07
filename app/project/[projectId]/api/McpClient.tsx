@@ -171,8 +171,8 @@ export function McpClient({ initial }: { initial: McpState }) {
           </div>
           <p className="mc-muted">
             {autoApply
-              ? 'On: changes Claude makes take effect at once.'
-              : 'Off: changes Claude asks for wait here until someone approves them.'}
+              ? 'On (the default): changes take effect as soon as you confirm them in Claude, so you can do everything from Claude. Turn it off if a second person should look at every change here first.'
+              : 'Off: changes Claude asks for wait here until someone approves them on this page.'}
             {!initial.canChangeSetting && ' Only owners and admins can change this.'}
           </p>
         </section>

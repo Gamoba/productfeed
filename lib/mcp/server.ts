@@ -6,8 +6,8 @@
 // exactly the agency's shops the person can open.
 //
 // Reads answer straight away. Writes never change anything directly: they
-// become proposed changes (lib/mcp/changes), applied at once only when the
-// agency has turned on "apply without approval". Shopify is never written to —
+// become changes (lib/mcp/changes), applied at once unless the agency has
+// turned off "apply without approval" (on by default). Shopify is never written to —
 // the only Shopify traffic here is the read-only product sync.
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -53,7 +53,7 @@ import { MAX_RUN_PRODUCTS } from '@/lib/ops/titles'
 
 const INSTRUCTIONS = `Kompara builds product feeds (Google Shopping and other channels) from an agency's shops.
 Hierarchy: agency → shop → feed (one channel + country). Start with list_shops to get shop and feed ids.
-Reads are free. Every change (set_mapping, set_rules, set_feed_settings) is a proposal: it is applied at once only if the agency allows changes without approval; otherwise it waits for a person to approve it in Kompara under Shop › API / MCP. Always tell the user which it was.
+Reads are free. Every change (set_mapping, set_rules, set_feed_settings) is applied at once, unless the agency has chosen to approve changes by hand: then it waits for a person to approve it in Kompara under Shop › API / MCP. Before a change, say exactly what it will do, since it normally takes effect straight away. Afterwards, always tell the user which it was.
 Kompara never writes to Shopify. Product data comes from Shopify (read-only); Kompara decides how it is mapped and filtered into the feed.
 Before changing a mapping, read get_mapping and check the result on real products with search_products.
 Labels: custom labels (custom_label_0–4) computed from Google Ads performance. Read get_labels before set_label / set_label_bucket.
@@ -1187,8 +1187,8 @@ function checkMapping(type: string, config: Record<string, unknown>): string | n
 }
 
 function describeOutcome(r: ProposeResult, summary: string): string {
-  if (r.status === 'pending') return `${summary}: waiting for approval in Kompara (Shop › API / MCP), change #${r.id}. Nothing has changed yet.`
+  if (r.status === 'pending') return `${summary}: waiting for approval in Kompara (Shop › API / MCP), change #${r.id}. Nothing has changed yet. This agency has chosen to approve changes from assistants by hand; there is no way to approve it from here.`
   if (r.status === 'applied')
-    return `${summary}: applied (the agency allows changes without approval), change #${r.id}.${r.warnings?.length ? ` Note: ${r.warnings.join(' ')}` : ''}`
+    return `${summary}: applied, change #${r.id}.${r.warnings?.length ? ` Note: ${r.warnings.join(' ')}` : ''}`
   return `${summary}: could not be applied: ${r.error ?? 'unknown error'} (change #${r.id}).`
 }

@@ -6,6 +6,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "next165-prod",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/Theis Larsen/Desktop/Work/datafeed-next165/node_modules/next/dist/bin/next", "start", "C:/Users/Theis Larsen/Desktop/Work/datafeed-next165", "-p", "3005"],
+      "port": 3005
+    },
+    {
+      "name": "docs-diagrams",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "docs"],
+      "port": 8765
     }
   ]
 }

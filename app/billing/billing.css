@@ -73,3 +73,7 @@
   .bl-figures > li + li { border-left: 0; }
   .bl-addon-list > li { flex-wrap: wrap; }
 }
+
+/* The scheduled plan change on the current plan card. */
+.bl-note-p { margin: 0; }
+.bl-note-p + .bl-note-p { margin-top: 6px; }

@@ -1,9 +1,10 @@
 // Changes an assistant asks for (migration 057).
 //
-// Every write tool goes through proposeChange. If the agency has turned on
-// "apply without approval" (accounts.mcp_auto_apply) the change is applied
-// straight away; otherwise it waits in mcp_changes until an agency member
-// approves or rejects it under Shop › API / MCP. Either way the row stays as a
+// Every write tool goes through proposeChange. With "apply without approval"
+// on (accounts.mcp_auto_apply, the default since migration 071) the change is
+// applied straight away; if the agency has turned it off, it waits in
+// mcp_changes until an agency member approves or rejects it under
+// Shop › API / MCP. Either way the row stays as a
 // record of what the assistant asked for and what happened.
 //
 // Applying calls the same functions as the UI (lib/ops/feedConfig), so a change
