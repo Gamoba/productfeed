@@ -37,6 +37,7 @@ import {
 import type { OptFilterConfig } from '@/lib/titleOptimizationService'
 import type { BucketTitleConfig } from '@/lib/bucketExamples'
 import { deleteMasterField, saveMasterField, type MasterFieldInput } from '@/lib/ops/masterFields'
+import { saveCaseWords } from '@/lib/ops/caseWords'
 
 export type ChangePayload =
   | { kind: 'mapping'; entries: MappingEntry[] }
@@ -54,6 +55,7 @@ export type ChangePayload =
   // Shop-level (no feed): applied to the change's project_id.
   | { kind: 'master_field_save'; field: MasterFieldInput }
   | { kind: 'master_field_delete'; key: string }
+  | { kind: 'case_words'; words: string[] }
 
 export type ChangeDetail = { label: string; before: string | null; after: string | null }
 
@@ -94,6 +96,7 @@ export const AREA: Record<ChangePayload['kind'], string> = {
   title_run: 'AI Titles',
   master_field_save: 'Master fields',
   master_field_delete: 'Master fields',
+  case_words: 'Mapping',
 }
 
 export function displayName(user: Pick<User, 'email' | 'user_metadata'>): string {
@@ -127,6 +130,8 @@ function run(
       return saveMasterField(db, ctx, target.projectId ?? '', p.field)
     case 'master_field_delete':
       return deleteMasterField(db, ctx, target.projectId ?? '', p.key)
+    case 'case_words':
+      return saveCaseWords(db, ctx, target.projectId ?? '', p.words)
     case 'mapping':
       return applyMappings(db, ctx, feedId, p.entries)
     case 'filters':

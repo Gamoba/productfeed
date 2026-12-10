@@ -39,6 +39,38 @@ export type Condition = {
   // condition saved before this existed behaved; the editor sets false
   // ("Ignore case") on new conditions. Same convention as feed filters.
   caseSensitive?: boolean
+  // Legacy spelling: the MCP help text used to say `ignoreCase: true`, and
+  // conditions were saved that way. Read as caseSensitive: false; saving
+  // rewrites it (normalizeConditionCase).
+  ignoreCase?: boolean
+}
+
+/** Whether a condition compares text ignoring case (either spelling). */
+export function conditionIgnoresCase(cond: Condition): boolean {
+  return cond.caseSensitive === false || (cond.caseSensitive === undefined && cond.ignoreCase === true)
+}
+
+// Rewrites `ignoreCase` to `caseSensitive` in every condition of a mapping
+// config's onlyIf (primary conditions and each rule), so one key is stored.
+export function normalizeConditionCase(config: Record<string, unknown>): Record<string, unknown> {
+  const onlyIf = config.onlyIf as OnlyIf | undefined
+  if (!onlyIf || typeof onlyIf !== 'object') return config
+  const fix = (list: Condition[] | undefined) =>
+    Array.isArray(list)
+      ? list.map((c) => {
+          if (!c || typeof c !== 'object' || !('ignoreCase' in c)) return c
+          const { ignoreCase: _drop, ...rest } = c
+          return { ...rest, caseSensitive: conditionIgnoresCase(c) ? false : (rest.caseSensitive ?? undefined) } as Condition
+        })
+      : list
+  return {
+    ...config,
+    onlyIf: {
+      ...onlyIf,
+      conditions: fix(onlyIf.conditions) ?? [],
+      ...(Array.isArray(onlyIf.rules) ? { rules: onlyIf.rules.map((r) => ({ ...r, conditions: fix(r.conditions) ?? [] })) } : {}),
+    },
+  }
 }
 
 // The four ways a branch can produce a value. `empty` / `static` / `field` use
@@ -101,7 +133,7 @@ export function evalCondition(cond: Condition, resolve: FieldResolver): boolean 
   const base = isField ? op.slice(0, -'_field'.length) : op
   const rawL = resolve(cond.field)
   const rawR = isField ? resolve(cond.value) : (cond.value ?? '')
-  const ignoreCase = cond.caseSensitive === false
+  const ignoreCase = conditionIgnoresCase(cond)
   const l = ignoreCase ? rawL.toLowerCase() : rawL
   const r = ignoreCase ? rawR.toLowerCase() : rawR
   switch (base) {

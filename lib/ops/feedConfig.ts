@@ -19,6 +19,7 @@ import '@/lib/regexSafety'
 import { patternProblems, type ExtractConfig } from '@/lib/mappingExtract'
 import { assertFrequencyAllowed, LimitError } from '@/lib/ops/limits'
 import { isFeedFieldName } from '@/lib/feedFieldName'
+import { normalizeConditionCase } from '@/lib/mappingRules'
 
 export type OpContext = { user: User; via?: string }
 /** `upgrade`: set when a plan limit refused the change; where to upgrade.
@@ -82,6 +83,8 @@ export async function applyMappings(
     ((prevRows ?? []) as MappingEntry[]).map((r) => [r.google_field, r])
   )
 
+  // One spelling of "ignore case" on conditions is stored (lib/mappingRules).
+  entries = entries.map((e) => (e.config ? { ...e, config: normalizeConditionCase(e.config) } : e))
   const toUpsert = entries.filter((e) => e.mapping_type !== '')
   const toDelete = entries
     .filter((e) => e.mapping_type === '')

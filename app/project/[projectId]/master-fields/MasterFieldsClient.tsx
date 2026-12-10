@@ -20,7 +20,7 @@ type Draft = { key: string | null; name: string; description: string; state: { t
 
 const feedsText = (n: number) => (n === 1 ? '1 feed' : '{n} feeds'.replace('{n}', String(n)))
 
-export function MasterFieldsClient({ projectId, initial, feeds }: { projectId: string; initial: MasterRow[]; feeds: MasterEditorFeed[] }) {
+export function MasterFieldsClient({ projectId, initial, feeds, caseWords = [] }: { projectId: string; initial: MasterRow[]; feeds: MasterEditorFeed[]; caseWords?: string[] }) {
   // The list is local state, changed at once on save and delete (optimistic);
   // the server answer then confirms it, or the list goes back as it was.
   const [rows, setRows] = useState<(MasterRow & { saving?: boolean })[]>(initial)
@@ -159,6 +159,7 @@ export function MasterFieldsClient({ projectId, initial, feeds }: { projectId: s
             state={draft.state as never}
             onChange={(st) => setDraft({ ...draft, state: st })}
             feeds={feeds}
+            caseWords={caseWords}
           />
           {feeds.length === 0 && <p className="mf-muted">Add a feed to preview the rule on real products.</p>}
           <div className="mf-actions">

@@ -32,11 +32,13 @@ Supabase access token for that user. Every tool starts from that user and uses
   - `get_labels` (Google Ads labels with values, rules and product counts)
   - `list_title_buckets`, `get_title_bucket`, `list_title_review` (AI Titles)
   - `list_master_fields` (the shop's master fields and which feeds use them). Rules in `set_rules` may name `master:<key>` as their field.
+  - `get_case_words` (the shop's case word list, used by the `CHANGE_CASE` transform; `lib/mappingCase`).
 - **Write, as proposals:**
   - `set_mapping`, `set_rules`, `set_feed_settings`
   - `set_label`, `set_label_bucket`: the label is recalculated once applied, as on the Labels page
   - `set_title_bucket`, `set_title_scope`, `set_title_instructions`
   - `set_master_field`, `delete_master_field`: shop-level changes (no feed), applied through `lib/ops/masterFields`; a delete is refused while a feed uses the field
+  - `set_case_words`: replaces the shop's case word list (shop-level, `lib/ops/caseWords`); feeds using `CHANGE_CASE` are re-validated
   - `review_ai_titles`: approve, edit or reject titles in the review queue
   - `run_ai_titles`: at most 100 products per proposal, in chunks of 10 within the daily AI budget (`optimize_products_daily`), never overwriting titles edited by hand
 - **Direct:**

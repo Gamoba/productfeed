@@ -2,6 +2,7 @@ import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedProject } from '@/lib/feeds'
 import { loadMasterFields, masterUsage } from '@/lib/masterFields'
+import { loadCaseWords } from '@/lib/caseWords'
 import { channelOf } from '@/lib/channels'
 import { MasterFieldsClient } from './MasterFieldsClient'
 
@@ -20,8 +21,9 @@ export default async function MasterFieldsPage({ params }: { params: Promise<{ p
   if (!(await getOwnedProject(user.id, projectId))) notFound()
 
   const db = adminDb()
-  const [masters, { data: feedRows }] = await Promise.all([
+  const [masters, caseWords, { data: feedRows }] = await Promise.all([
     loadMasterFields(db, projectId),
+    loadCaseWords(db, projectId),
     db.from('feeds').select('*').eq('project_id', projectId).order('created_at'),
   ])
   const feeds = (feedRows ?? []) as { id: string; name: string; channel?: string | null }[]
@@ -39,6 +41,7 @@ export default async function MasterFieldsPage({ params }: { params: Promise<{ p
   return (
     <MasterFieldsClient
       projectId={projectId}
+      caseWords={caseWords}
       initial={masters.map((m) => ({
         key: m.key,
         name: m.name,

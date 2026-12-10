@@ -15,13 +15,16 @@
 //     inventing a combinatorial explosion of mapping types.
 //
 // Everything here is pure string → string, so the module is safe to import
-// from a client component.
+// from a client component. CHANGE_CASE also reads the product's vendor and the
+// shop's word list, passed in as a TransformContext.
+
+import { changeCase, type CaseMode } from './mappingCase'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
 export type FindReplacePair = { find: string; replace: string }
 
-export type TransformType = 'STRIP_HTML' | 'FIND_REPLACE' | 'TRUNCATE' | 'PREFIX_SUFFIX'
+export type TransformType = 'STRIP_HTML' | 'FIND_REPLACE' | 'TRUNCATE' | 'PREFIX_SUFFIX' | 'CHANGE_CASE'
 
 // A transform carries the config of the mapping type it mirrors. Kept as one
 // open shape (rather than a discriminated union with required fields) because
@@ -33,6 +36,18 @@ export type Transform = {
   maxChars?: number
   prefix?: string
   suffix?: string
+  // CHANGE_CASE (lib/mappingCase)
+  mode?: CaseMode
+  onlyShouting?: boolean
+  threshold?: number
+  smallWords?: string[]
+}
+
+// What a transform may read besides the value: the item's fields (CHANGE_CASE
+// writes the brand as in `vendor`) and the shop's case word list.
+export type TransformContext = {
+  resolve?: (field: string) => string
+  caseWords?: string[]
 }
 
 export const TRANSFORM_LABELS: Record<TransformType, string> = {
@@ -40,6 +55,7 @@ export const TRANSFORM_LABELS: Record<TransformType, string> = {
   FIND_REPLACE: 'Find & replace',
   TRUNCATE: 'Truncate',
   PREFIX_SUFFIX: 'Prefix / Suffix',
+  CHANGE_CASE: 'Change case',
 }
 
 // ── HTML → text ────────────────────────────────────────────────────────────
@@ -161,7 +177,7 @@ export function stripHtml(html: string): string {
 
 // ── The filter layer ───────────────────────────────────────────────────────
 
-function applyTransform(value: string, t: Transform): string {
+function applyTransform(value: string, t: Transform, ctx: TransformContext): string {
   switch (t.type) {
     case 'STRIP_HTML':
       return stripHtml(value)
@@ -188,6 +204,13 @@ function applyTransform(value: string, t: Transform): string {
       if (!value) return ''
       return `${t.prefix ?? ''}${value}${t.suffix ?? ''}`
 
+    case 'CHANGE_CASE':
+      return changeCase(
+        value,
+        { mode: t.mode, onlyShouting: t.onlyShouting, threshold: t.threshold, smallWords: t.smallWords },
+        { vendor: ctx.resolve?.('vendor') ?? '', words: ctx.caseWords }
+      )
+
     default:
       return value
   }
@@ -195,11 +218,11 @@ function applyTransform(value: string, t: Transform): string {
 
 // Applies each transform in order. Order is the user's — it is the whole point
 // of the feature (strip the HTML first, then replace inside the plain text).
-export function applyTransforms(value: string, transforms: unknown): string {
+export function applyTransforms(value: string, transforms: unknown, ctx: TransformContext = {}): string {
   if (!Array.isArray(transforms) || transforms.length === 0) return value
   let out = value
   for (const t of transforms as Transform[]) {
-    if (t && typeof t.type === 'string') out = applyTransform(out, t)
+    if (t && typeof t.type === 'string') out = applyTransform(out, t, ctx)
   }
   return out
 }

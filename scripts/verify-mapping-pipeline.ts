@@ -7,12 +7,13 @@
 // The entity anchors matter more than they look: LATIN1_ENTITIES is positional,
 // so one missing name shifts every entity after it and turns "maaneder" into
 // mojibake in every feed.
-import { stripHtml, applyTransforms, LATIN1_ANCHORS } from '../lib/mappingTransforms'
+import { stripHtml, applyTransforms, LATIN1_ANCHORS, type Transform } from '../lib/mappingTransforms'
 import {
   selectBranchValue,
   combineBlocks,
   containsWord,
   evalCondition,
+  normalizeConditionCase,
   type CombineBlock,
   type OnlyIf,
 } from '../lib/mappingRules'
@@ -380,6 +381,51 @@ eq('word: empty needle never matches', containsWord('anything', '', true), false
     'EU'
   )
 }
+
+// ── Change case (lib/mappingCase) ──────────────────────────────────────────
+{
+  const words = ['DIN', 'OTS', 'KM', 'SI-TECH', 'O2', 'LED', 'DIR', 'YKK', 'Aqua Lung']
+  const cc = (title: string, vendor: string, opts: Partial<Transform> = {}) =>
+    applyTransforms(title, [{ type: 'CHANGE_CASE', ...opts }], { resolve: (f) => (f === 'vendor' ? vendor : ''), caseWords: words })
+  eq('case: Danish letters', cc('TØRDRAGT EXPEDITION HD2 TECH DRY MEND', 'Santi'), 'Tørdragt Expedition HD2 Tech Dry Mend')
+  eq('case: brand word, glued unit, small word, size', cc('HÆTTE BARE ELASTEK 5MM MED SLAG - XS', 'BARE Sports'), 'Hætte BARE Elastek 5mm med Slag - XS')
+  eq('case: unit after number, no vowels', cc('5MM ARMMANCHET - TUCK PR NW0500 12.7 CM', 'X'), '5mm Armmanchet - Tuck PR NW0500 12.7 cm')
+  eq('case: word list, small word', cc('DIN 5/8" MUFFE TIL REGULATOR 1. TRIN', 'Apeks'), 'DIN 5/8" Muffe til Regulator 1. Trin')
+  eq('case: vendor in caps stays', cc('SEACSUB NEOPREN STØVLER CALZARI BASIC 5 MM - 45/46', 'SEACSUB'), 'SEACSUB Neopren Støvler Calzari Basic 5 mm - 45/46')
+  eq('case: vendor casing, phrase, hyphen word', cc('SCUBAPRO MK25 AQUA LUNG SI-TECH T-SHIRT 7L', 'ScubaPro'), 'ScubaPro MK25 Aqua Lung SI-TECH T-Shirt 7l')
+  eq('case: written by hand is left alone', cc('BIGBLUE 7l ensfarvet tørpose gul', 'BigBlue'), 'BIGBLUE 7l ensfarvet tørpose gul')
+  eq('case: mixed case is left alone', cc('Viton O Ring for manometer swivel', 'X'), 'Viton O Ring for manometer swivel')
+  eq('case: sentence', cc('TØRDRAGT EXPEDITION HD2 MED HÆTTE', 'X', { mode: 'sentence' }), 'Tørdragt expedition HD2 med hætte')
+  eq('case: lowercase', cc('TØRDRAGT HD2', 'X', { mode: 'lower' }), 'tørdragt hd2')
+  eq('case: onlyShouting off', cc('tørdragt med hætte', 'X', { onlyShouting: false }), 'Tørdragt med Hætte')
+  eq('case: first word small word is capitalised', cc('TIL REGULATOR', 'X'), 'Til Regulator')
+  eq('case: empty', cc('', 'X'), '')
+  eq('case: parts of joined words', cc('3/2MM NIXIE 3-FINGER 4-LAGS F-100 O-RING', 'X'), '3/2mm Nixie 3-Finger 4-Lags F-100 O-Ring')
+  eq('case: unit after a dimension', cc('FLY SMB INFLATABLE 180X16 CM', 'X'), 'Fly SMB Inflatable 180X16 cm')
+  eq('case: unit after a range', cc('CHECK GAUGE DIN 200/300 BAR', 'X'), 'Check Gauge DIN 200/300 bar')
+}
+
+// ── ignoreCase on conditions (legacy MCP spelling) ─────────────────────────
+eq('condition ignoreCase: true is honoured', evalCondition({ field: 'title', operator: 'contains', value: 'manchet', logic: null, ignoreCase: true }, () => 'ARMMANCHET'), true)
+eq('condition caseSensitive: false', evalCondition({ field: 'title', operator: 'contains', value: 'manchet', logic: null, caseSensitive: false }, () => 'ARMMANCHET'), true)
+eq('condition default is case-sensitive', evalCondition({ field: 'title', operator: 'contains', value: 'manchet', logic: null }, () => 'ARMMANCHET'), false)
+eq('caseSensitive: true wins over ignoreCase', evalCondition({ field: 'title', operator: 'contains', value: 'manchet', logic: null, caseSensitive: true, ignoreCase: true }, () => 'ARMMANCHET'), false)
+eq('normalize rewrites ignoreCase',
+  normalizeConditionCase({ onlyIf: { conditions: [{ field: 'title', operator: 'contains', value: 'x', logic: null, ignoreCase: true }], rules: [{ conditions: [{ field: 'a', operator: 'equals', value: 'b', logic: null, ignoreCase: true }], value: { type: 'empty', value: '' } }], else: { type: 'empty', value: '' } } }),
+  { onlyIf: { conditions: [{ field: 'title', operator: 'contains', value: 'x', logic: null, caseSensitive: false }], rules: [{ conditions: [{ field: 'a', operator: 'equals', value: 'b', logic: null, caseSensitive: false }], value: { type: 'empty', value: '' } }], else: { type: 'empty', value: '' } } })
+
+// ── Change case through the evaluator, after a brand template ──────────────
+eq('case transform on a combined title',
+  createItemEvaluator({
+    mappings: [{ google_field: 'title', mapping_type: 'COMBINE', config: {
+      blocks: [{ type: 'field', value: 'vendor' }, { type: 'text', value: ' ' }, { type: 'field', value: 'title', skipIfPresent: true }],
+      skipEmpty: true,
+      transforms: [{ type: 'CHANGE_CASE' }],
+    } }],
+    resolveSource: (f) => ({ vendor: 'ScubaPro', title: 'FINNE GO SPORT MED REM - XL' } as Record<string, string>)[f] ?? '',
+    caseWords: ['DIN'],
+  }).value('title'),
+  'ScubaPro Finne Go Sport med Rem - XL')
 
 console.log(fails === 0 ? '\nAll checks passed.' : `\n${fails} check(s) FAILED.`)
 process.exit(fails === 0 ? 0 : 1)

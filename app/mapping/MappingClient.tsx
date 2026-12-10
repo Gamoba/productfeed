@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { SetupStepFooter } from '@/app/components/SetupStepFooter'
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, useTransition } from 'react'
-import { saveMappings, type MappingEntry } from './actions'
+import { saveCaseWordsAction, saveMappings, type MappingEntry } from './actions'
+import { CASE_MODE_LABELS, DEFAULT_CASE_THRESHOLD, DEFAULT_SMALL_WORDS, type CaseMode } from '@/lib/mappingCase'
 import { CUSTOM_FIELD_NAME_RE } from '@/lib/feedFieldName'
 import {
   configTransforms,
@@ -80,6 +81,21 @@ const MastersContext = createContext<{ projectId: string; masters: MasterOption[
   masters: [],
 })
 const NO_MASTERS: MasterOption[] = []
+
+// The shop's case word list (lib/caseWords), read by the Change case transform
+// in the preview and edited inside that transform. Saved to the shop at once,
+// not with the mapping: every feed of the shop shares it.
+type CaseWordsCtx = { projectId: string; words: string[]; setWords: (w: string[]) => void }
+const CaseWordsContext = createContext<CaseWordsCtx>({ projectId: '', words: [], setWords: () => {} })
+const NO_WORDS: string[] = []
+
+function useCaseWordsState(projectId: string, initial: string[]): CaseWordsCtx {
+  const [words, setWords] = useState(initial)
+  return useMemo(() => ({ projectId, words, setWords }), [projectId, words])
+}
+
+// "DIN, SI-TECH, Aqua Lung" ⇄ list. Commas separate; a phrase keeps its spaces.
+const splitWords = (text: string) => text.split(/[,\n]/).map((w) => w.trim()).filter(Boolean)
 
 function masterFieldLabel(token: string, masters: MasterOption[]): string {
   const key = token.slice(MASTER_FIELD_PREFIX.length)
@@ -380,7 +396,8 @@ function previewEvaluator(
   product: PreviewProduct,
   marketUrl: string | null,
   feedMode: 'product' | 'variant',
-  masters: EvalMasterField[] = NO_MASTERS
+  masters: EvalMasterField[] = NO_MASTERS,
+  caseWords: string[] = NO_WORDS
 ): ItemEvaluator {
   const mappings: EvalMapping[] = []
   for (const [google_field, s] of Object.entries(all)) {
@@ -389,6 +406,7 @@ function previewEvaluator(
   return createItemEvaluator({
     mappings,
     masters,
+    caseWords,
     resolveSource: (f) => resolveClientField(f, product, marketUrl, feedMode),
     aiPlaceholder: AI_PLACEHOLDER,
   })
@@ -2300,6 +2318,7 @@ const TRANSFORM_ORDER: TransformType[] = [
   'FIND_REPLACE',
   'TRUNCATE',
   'PREFIX_SUFFIX',
+  'CHANGE_CASE',
 ]
 
 function newTransform(type: TransformType): Transform {
@@ -2307,6 +2326,7 @@ function newTransform(type: TransformType): Transform {
     case 'FIND_REPLACE': return { type, pairs: [{ find: '', replace: '' }] }
     case 'TRUNCATE': return { type, maxChars: 500 }
     case 'PREFIX_SUFFIX': return { type, prefix: '', suffix: '' }
+    case 'CHANGE_CASE': return { type, mode: 'title', onlyShouting: true, threshold: DEFAULT_CASE_THRESHOLD }
     default: return { type }
   }
 }
@@ -2413,9 +2433,139 @@ function TransformBody({
         </div>
       )
 
+    case 'CHANGE_CASE':
+      return <ChangeCaseBody transform={transform} onChange={onChange} />
+
     default:
       return null
   }
+}
+
+// Change case (lib/mappingCase): mode, which values, small words, and the
+// shop's word list.
+function ChangeCaseBody({
+  transform,
+  onChange,
+}: {
+  transform: Transform
+  onChange: (next: Transform) => void
+}) {
+  const { projectId, words, setWords } = useContext(CaseWordsContext)
+  const mode = transform.mode ?? 'title'
+  const usesRules = mode === 'title' || mode === 'sentence'
+  const onlyShouting = transform.onlyShouting !== false
+  const [smallText, setSmallText] = useState((transform.smallWords ?? DEFAULT_SMALL_WORDS).join(', '))
+  const [wordsText, setWordsText] = useState(words.join(', '))
+  const [saving, startSaving] = useTransition()
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const dirty = splitWords(wordsText).join('\n') !== words.join('\n')
+
+  const saveWords = () => {
+    setStatus(null)
+    startSaving(async () => {
+      const r = await saveCaseWordsAction(projectId, splitWords(wordsText))
+      if (r.error || !r.words) {
+        setStatus({ ok: false, text: r.error ?? 'Could not save the list' })
+        return
+      }
+      setWords(r.words)
+      setWordsText(r.words.join(', '))
+      setStatus({ ok: true, text: 'Saved for every feed of this shop' })
+    })
+  }
+
+  return (
+    <div className="space-y-2 cc-body">
+      <div className="flex gap-2 items-center flex-wrap">
+        <select
+          className="ff-select"
+          value={mode}
+          onChange={(e) => onChange({ ...transform, mode: e.target.value as CaseMode })}
+          aria-label="Case"
+        >
+          {(Object.keys(CASE_MODE_LABELS) as CaseMode[]).map((m) => (
+            <option key={m} value={m}>{CASE_MODE_LABELS[m]}</option>
+          ))}
+        </select>
+        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none cc-small">
+          <input
+            type="checkbox"
+            checked={onlyShouting}
+            onChange={(e) => onChange({ ...transform, onlyShouting: e.target.checked })}
+            style={{ accentColor: 'var(--accent-ink)' }}
+          />
+          Only when at least
+        </label>
+        <input
+          type="number"
+          min={1}
+          max={100}
+          value={Number(transform.threshold ?? DEFAULT_CASE_THRESHOLD)}
+          disabled={!onlyShouting}
+          onChange={(e) => onChange({ ...transform, threshold: Number(e.target.value) })}
+          aria-label="Share of capital letters, in percent"
+          className="ff-input cc-pct"
+        />
+        <span className="cc-small">% of the letters are capitals</span>
+      </div>
+
+      {usesRules && (
+        <>
+          <label className="block">
+            <span className="cc-label">Small words kept in lowercase</span>
+            <input
+              type="text"
+              value={smallText}
+              onChange={(e) => {
+                setSmallText(e.target.value)
+                onChange({ ...transform, smallWords: splitWords(e.target.value).map((w) => w.toLowerCase()) })
+              }}
+              placeholder={DEFAULT_SMALL_WORDS.join(', ')}
+              className={inpSm}
+            />
+          </label>
+
+          <div>
+            <label className="block">
+              <span className="cc-label">Shop word list, written exactly as here</span>
+              <textarea
+                value={wordsText}
+                onChange={(e) => {
+                  setWordsText(e.target.value)
+                  setStatus(null)
+                }}
+                placeholder="DIN, SI-TECH, O2, LED, Aqua Lung"
+                rows={2}
+                className="ff-input cc-words"
+                disabled={!projectId}
+              />
+            </label>
+            <div className="flex gap-2 items-center pt-1">
+              <button
+                type="button"
+                onClick={saveWords}
+                disabled={!dirty || saving || !projectId}
+                className={`${btnSm} bg-[var(--tint)] text-[var(--accent-ink)] hover:bg-[var(--tint)] ${!dirty || saving ? 'opacity-50 cursor-default' : ''}`}
+              >
+                {saving ? 'Saving…' : 'Save list'}
+              </button>
+              {status && (
+                <span className="cc-small" style={{ color: status.ok ? 'var(--good)' : 'var(--bad)' }} role="status">
+                  {status.text}
+                </span>
+              )}
+              {!status && dirty && <span className="cc-small">Not saved yet. The list is shared by every feed of this shop.</span>}
+            </div>
+          </div>
+
+          <p className="cc-hint">
+            The brand is written as in Vendor. Units after a number become lowercase (5MM → 5mm), and words with
+            digits (HD2), sizes (XS, XL) and words without vowels (BCD) stay as they are.
+          </p>
+        </>
+      )}
+    </div>
+  )
 }
 
 function TransformsEditor({
@@ -3886,6 +4036,7 @@ function ProductPreviewPanel({
 }) {
   const allMappings = useContext(MappingsContext)
   const { masters } = useContext(MastersContext)
+  const { words: caseWords } = useContext(CaseWordsContext)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [products, setProducts] = useState<PreviewProduct[] | null>(null)
@@ -3924,9 +4075,9 @@ function ProductPreviewPanel({
 
   const values = useMemo(() => {
     if (!selected) return [] as { field: string; value: string | null }[]
-    const ev = previewEvaluator(allMappings, selected, marketUrl, feedMode, masters)
+    const ev = previewEvaluator(allMappings, selected, marketUrl, feedMode, masters, caseWords)
     return fields.map((f) => ({ field: f, value: allMappings[f]?.type ? (ev.value(f) ?? '') : null }))
-  }, [selected, allMappings, marketUrl, feedMode, fields, masters])
+  }, [selected, allMappings, marketUrl, feedMode, fields, masters, caseWords])
 
   return (
     <>
@@ -4570,8 +4721,11 @@ export function MasterFieldEditor({
   state,
   onChange,
   feeds,
+  caseWords: initialCaseWords = NO_WORDS,
 }: {
   projectId: string
+  /** The shop's case word list (lib/caseWords). */
+  caseWords?: string[]
   /** All saved master fields; the one being edited is replaced by `state`. */
   masters: MasterOption[]
   editKey: string | null
@@ -4630,12 +4784,13 @@ export function MasterFieldEditor({
     [masters, selfKey, name, state]
   )
   const mastersCtx = useMemo(() => ({ projectId, masters: allMasters, exclude: selfKey }), [projectId, allMasters, selfKey])
+  const caseWordsCtx = useCaseWordsState(projectId, initialCaseWords)
 
   const product = products?.[productIdx] ?? null
   const previewValue = useMemo(() => {
     if (!product || !state.type) return null
-    return previewEvaluator(feedMappings, product, marketUrl, feedMode, allMasters).resolve(MASTER_FIELD_PREFIX + selfKey)
-  }, [product, state.type, feedMappings, marketUrl, feedMode, allMasters, selfKey])
+    return previewEvaluator(feedMappings, product, marketUrl, feedMode, allMasters, caseWordsCtx.words).resolve(MASTER_FIELD_PREFIX + selfKey)
+  }, [product, state.type, feedMappings, marketUrl, feedMode, allMasters, selfKey, caseWordsCtx.words])
 
   const allFields = useMemo(
     () => [...STANDARD_FIELDS, ...metafields.map((m) => `metafield:${m.namespace}.${m.key}`)],
@@ -4653,6 +4808,7 @@ export function MasterFieldEditor({
       <MetafieldLabelsContext.Provider value={metafieldLabels}>
         <MappingsContext.Provider value={feedMappings}>
           <MastersContext.Provider value={mastersCtx}>
+          <CaseWordsContext.Provider value={caseWordsCtx}>
             <EditorContext.Provider value={editorContext}>
               <div className="mp mf-editor">
                 <FieldRow
@@ -4697,6 +4853,7 @@ export function MasterFieldEditor({
                 )}
               </div>
             </EditorContext.Provider>
+          </CaseWordsContext.Provider>
           </MastersContext.Provider>
         </MappingsContext.Provider>
       </MetafieldLabelsContext.Provider>
@@ -4716,14 +4873,18 @@ export default function MappingClient({
   initialMappings,
   projectId = '',
   masters = NO_MASTERS,
+  caseWords: initialCaseWords = NO_WORDS,
 }: {
   feedId: string
   feedMode: 'product' | 'variant'
   initialMappings: InitialMapping[]
   projectId?: string
   masters?: MasterOption[]
+  caseWords?: string[]
 }) {
   const mastersCtx = useMemo(() => ({ projectId, masters }), [projectId, masters])
+  const caseWordsCtx = useCaseWordsState(projectId, initialCaseWords)
+  const caseWords = caseWordsCtx.words
   // Metafields load progressively (LAG 2). Field-selector dropdowns render
   // with standard Shopify fields immediately and gain metafield options once
   // the paginated scan returns. Saved mappings that reference metafields are
@@ -4989,12 +5150,12 @@ export default function MappingClient({
     if (!previewProduct) return {}
     const result: Record<string, string | null> = {}
     const fieldsToPreview = [...ALL_FIELDS, ...customFields]
-    const ev = previewEvaluator(mappings, previewProduct, marketUrl, feedMode, masters)
+    const ev = previewEvaluator(mappings, previewProduct, marketUrl, feedMode, masters, caseWords)
     for (const field of fieldsToPreview) {
       result[field] = mappings[field]?.type ? ev.value(field) ?? '' : null
     }
     return result
-  }, [mappings, previewProduct, marketUrl, feedMode, customFields, masters])
+  }, [mappings, previewProduct, marketUrl, feedMode, customFields, masters, caseWords])
 
   // What config editors need beyond their own config (the EXTRACT editor shows
   // which pattern hits the preview product, and runs the coverage check).
@@ -5147,6 +5308,7 @@ export default function MappingClient({
     <MetafieldLabelsContext.Provider value={metafieldLabels}>
     <MappingsContext.Provider value={mappings}>
     <MastersContext.Provider value={mastersCtx}>
+    <CaseWordsContext.Provider value={caseWordsCtx}>
     <EditorContext.Provider value={editorContext}>
     <div className="mp">
       <div className="mp-head">
@@ -5387,6 +5549,7 @@ export default function MappingClient({
       )}
     </div>
     </EditorContext.Provider>
+    </CaseWordsContext.Provider>
     </MastersContext.Provider>
     </MappingsContext.Provider>
     </MetafieldLabelsContext.Provider>

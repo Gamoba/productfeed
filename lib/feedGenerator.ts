@@ -17,6 +17,7 @@ import { isFeedFieldName } from '@/lib/feedFieldName'
 import { extractWithPatterns, type ExtractConfig } from '@/lib/mappingExtract'
 import { createItemEvaluator, isMappedRef, type EvalMasterField, type ItemEvaluator } from '@/lib/mappingEval'
 import { attachMasterResolvers, loadMasterFieldsForFeed } from '@/lib/masterFields'
+import { loadCaseWordsForFeed } from '@/lib/caseWords'
 import { rulesReadMasters } from '@/lib/feedFilters'
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -123,6 +124,7 @@ function xmlEscape(str: string): string {
 function itemEvaluator(
   mappings: FeedMapping[],
   masters: EvalMasterField[],
+  caseWords: string[],
   item: SupabaseProduct,
   marketUrl: string | null,
   aiTitle: string | null,
@@ -131,6 +133,7 @@ function itemEvaluator(
   return createItemEvaluator({
     mappings,
     masters,
+    caseWords,
     resolveSource: (field) => resolveField(field, item, marketUrl),
     aiTitle,
     aiPlaceholder,
@@ -244,12 +247,13 @@ async function attachMastersForFeed(
   products: SupabaseProduct[],
   marketUrl: string | null
 ): Promise<Map<string, string>> {
-  const [masters, { data }] = await Promise.all([
+  const [masters, caseWords, { data }] = await Promise.all([
     loadMasterFieldsForFeed(db, feedId),
+    loadCaseWordsForFeed(db, feedId),
     db.from('feed_mappings').select('google_field, mapping_type, config').eq('feed_id', feedId),
   ])
   const mappings = ((data ?? []) as FeedMapping[]).filter((m) => m.mapping_type)
-  attachMasterResolvers(products, { masters, mappings, marketUrl })
+  attachMasterResolvers(products, { masters, mappings, marketUrl, caseWords })
   return new Map(masters.map((m) => [m.key, m.name]))
 }
 
@@ -405,6 +409,7 @@ export async function extractCoverage(feedId: string, config: ExtractConfig): Pr
   const filterRows = (filtersData ?? []) as FeedFilter[]
   const mappings = ((mappingsData ?? []) as FeedMapping[]).filter((m) => m.mapping_type)
   const masters = fromMapping ? await loadMasterFieldsForFeed(db, feedId) : []
+  const caseWords = fromMapping ? await loadCaseWordsForFeed(db, feedId) : []
   const needsMetafields =
     fromMapping || // can't tell cheaply what the referenced mapping reads
     field.startsWith('metafield:') ||
@@ -429,7 +434,7 @@ export async function extractCoverage(feedId: string, config: ExtractConfig): Pr
   const check = (item: SupabaseProduct, id: string) => {
     total++
     const input = fromMapping
-      ? itemEvaluator(mappings, masters, item, marketUrl, aiTitleFor(item)).resolve(field)
+      ? itemEvaluator(mappings, masters, caseWords, item, marketUrl, aiTitleFor(item)).resolve(field)
       : resolveField(field, item, marketUrl)
     const r = extractWithPatterns(input, patterns, config.lookup)
     if (r.patternIndex >= 0) {
@@ -752,7 +757,7 @@ export async function generateFeed(feedId: string, input: FeedInput = {}): Promi
   const mappings = ((mappingsData ?? []) as FeedMapping[]).filter(
     (m) => m.mapping_type && m.mapping_type !== ('' as MappingType) && isFeedFieldName(m.google_field)
   )
-  const masters = await loadMasterFieldsForFeed(db, feedId)
+  const [masters, caseWords] = await Promise.all([loadMasterFieldsForFeed(db, feedId), loadCaseWordsForFeed(db, feedId)])
 
   const filterRows = (filtersData ?? []) as FeedFilter[]
   const idMapping = mappings.find((m) => m.google_field === 'id')
@@ -793,7 +798,7 @@ export async function generateFeed(feedId: string, input: FeedInput = {}): Promi
       // The accepted AI title is applied inside the evaluator: it replaces the
       // title mapping (an AI-type one costs no API call), except a skip-empty
       // Combine, which builds on it — see lib/mappingEval.
-      const ev = itemEvaluator(mappings, masters, product, marketUrl, aiTitleFor(product))
+      const ev = itemEvaluator(mappings, masters, caseWords, product, marketUrl, aiTitleFor(product))
 
       // g:id: the id mapping if any, else shopify_id. item_group_id mappings are
       // skipped — no meaning in product mode (no variant grouping).
@@ -835,7 +840,7 @@ export async function generateFeed(feedId: string, input: FeedInput = {}): Promi
         const addedFields = new Set<string>()
         // Same AI-title handling as product mode. The AI title is
         // product-level, so every variant of the product carries it.
-        const ev = itemEvaluator(mappings, masters, vProduct, marketUrl, aiTitleFor(product))
+        const ev = itemEvaluator(mappings, masters, caseWords, vProduct, marketUrl, aiTitleFor(product))
 
         for (const mapping of mappings) {
           if (mapping.google_field === 'id' || mapping.google_field === 'item_group_id') continue
@@ -952,7 +957,7 @@ export async function generatePreview(
   const mappings = ((mappingsData ?? []) as FeedMapping[]).filter(
     (m) => m.mapping_type && m.mapping_type !== ('' as MappingType)
   )
-  const masters = await loadMasterFieldsForFeed(db, feedId)
+  const [masters, caseWords] = await Promise.all([loadMasterFieldsForFeed(db, feedId), loadCaseWordsForFeed(db, feedId)])
   const filterRows = (filtersData ?? []) as FeedFilter[]
   const idMapping = mappings.find((m) => m.google_field === 'id')
 
@@ -973,7 +978,7 @@ export async function generatePreview(
           const opt = titles.get(p.shopify_id)
           if (opt) (p as Record<string, unknown>).optimized_title = opt
         }
-        if (usesMasters) attachMasterResolvers(page, { masters, mappings, marketUrl })
+        if (usesMasters) attachMasterResolvers(page, { masters, mappings, marketUrl, caseWords })
         for (const p of applyFeedFilters(page, filterRows, marketUrl)) {
           filteredProducts.push(p)
           rowsSoFar += feedMode === 'variant' ? (p.variants as unknown[]).length : 1
@@ -984,7 +989,7 @@ export async function generatePreview(
   } else {
     const rawProducts = input.products!
     await attachOptimizedTitles(db, feedId, rawProducts)
-    if (usesMasters) attachMasterResolvers(rawProducts, { masters, mappings, marketUrl })
+    if (usesMasters) attachMasterResolvers(rawProducts, { masters, mappings, marketUrl, caseWords })
     filteredProducts = applyFeedFilters(rawProducts, filterRows, marketUrl)
   }
 
@@ -1000,7 +1005,7 @@ export async function generatePreview(
       // '__AI__' stands in for AI mappings (no API call in a preview). The
       // evaluator applies the AI title first, so an AI-mapped title shows the
       // optimised title the feed really emits, not the placeholder.
-      const ev = itemEvaluator(mappings, masters, product, marketUrl, aiTitleFor(product), '__AI__')
+      const ev = itemEvaluator(mappings, masters, caseWords, product, marketUrl, aiTitleFor(product), '__AI__')
       for (const mapping of mappings) {
         if (mapping.google_field === 'id') {
           // AI-type id mappings would need an API call; show the auto id then.
@@ -1029,7 +1034,7 @@ export async function generatePreview(
           `${product.shopify_id}_${variant.id}`
         )
         const fields: Record<string, string> = {}
-        const ev = itemEvaluator(mappings, masters, vProduct, marketUrl, aiTitleFor(product), '__AI__')
+        const ev = itemEvaluator(mappings, masters, caseWords, vProduct, marketUrl, aiTitleFor(product), '__AI__')
 
         fields['id'] = await resolveItemId(
           ev, idMapping?.mapping_type === 'AI' ? undefined : idMapping, vProduct, null
@@ -1078,12 +1083,13 @@ export async function feedView(
 ): Promise<Map<string, FeedViewItem>> {
   const db = adminClient()
   // Everything independent in one go: each sequential query costs a round trip.
-  const [{ data: shopSettingsData }, { data: mappingsData }, { data: filtersData }, masters, titles] = await Promise.all([
+  const [{ data: shopSettingsData }, { data: mappingsData }, { data: filtersData }, masters, titles, caseWords] = await Promise.all([
     db.from('shop_settings').select('market_url').eq('feed_id', feedId).maybeSingle(),
     db.from('feed_mappings').select('google_field, mapping_type, config').eq('feed_id', feedId),
     db.from('feed_filters').select('filter_type, operator, rules').eq('feed_id', feedId),
     loadMasterFieldsForFeed(db, feedId),
     fetchOptimizedTitlesFor(db, feedId, products.map((p) => p.shopify_id)),
+    loadCaseWordsForFeed(db, feedId),
   ])
 
   const marketUrl = await resolveFeedBaseUrl(db, feedId, (shopSettingsData?.market_url as string | null) ?? null)
@@ -1099,7 +1105,7 @@ export async function feedView(
     if (opt) (p as Record<string, unknown>).optimized_title = opt
   }
 
-  if (rulesReadMasters(filterRows)) attachMasterResolvers(copies, { masters, mappings, marketUrl })
+  if (rulesReadMasters(filterRows)) attachMasterResolvers(copies, { masters, mappings, marketUrl, caseWords })
   const out = new Map<string, FeedViewItem>()
   for (const raw of copies) {
     const scope = explainScope(raw, filterRows, marketUrl)
@@ -1107,7 +1113,7 @@ export async function feedView(
     const fields: Record<string, string> = {}
     // Same evaluator as generatePreview: '__AI__' for AI mappings (no API call),
     // the accepted AI title applied first.
-    const ev = itemEvaluator(mappings, masters, product, marketUrl, aiTitleFor(product), '__AI__')
+    const ev = itemEvaluator(mappings, masters, caseWords, product, marketUrl, aiTitleFor(product), '__AI__')
     for (const mapping of mappings) {
       if (mapping.google_field === 'id') {
         fields['id'] = await resolveItemId(

@@ -7,6 +7,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describeMapping, logActivity } from '@/lib/activity'
 import { loadMasterFields, masterKeyFromName, masterUsage, MASTER_FIELD_TYPES, type MasterField } from '@/lib/masterFields'
+import { normalizeConditionCase } from '@/lib/mappingRules'
 import { afterResponse, extractWarnings, refreshFeedCache, type OpContext, type OpResult } from './feedConfig'
 
 export type MasterFieldInput = {
@@ -58,7 +59,7 @@ export async function saveMasterField(
     name: name.slice(0, 120),
     description: input.description?.trim() || null,
     mapping_type: input.mapping_type,
-    config: input.config ?? {},
+    config: normalizeConditionCase(input.config ?? {}),
     updated_at: new Date().toISOString(),
   }
   const { error } = prev

@@ -119,10 +119,11 @@ export function mainValue(
 export function finishValue(
   config: Record<string, unknown>,
   base: string,
-  resolve: FieldResolver
+  resolve: FieldResolver,
+  caseWords?: string[]
 ): string {
   const value = selectBranchValue(config.onlyIf as OnlyIf | undefined, base, resolve)
-  return applyTransforms(value, config.transforms as Transform[] | undefined)
+  return applyTransforms(value, config.transforms as Transform[] | undefined, { resolve, caseWords })
 }
 
 // Whether the title mapping builds on the title rather than replacing it, and
@@ -152,8 +153,10 @@ export function createItemEvaluator(opts: {
   aiPlaceholder?: string
   // The shop's master fields (lib/masterFields).
   masters?: EvalMasterField[]
+  // The shop's case word list, for the Change case transform (lib/mappingCase).
+  caseWords?: string[]
 }): ItemEvaluator {
-  const { resolveSource, aiTitle, aiPlaceholder } = opts
+  const { resolveSource, aiTitle, aiPlaceholder, caseWords } = opts
   const byField = new Map<string, EvalMapping>()
   for (const m of opts.mappings) if (m.mapping_type) byField.set(m.google_field, m)
   // Keyed by the full reference, so they share the memo without clashing.
@@ -213,7 +216,7 @@ export function createItemEvaluator(opts: {
         return null // not memoised; caller handles AI
       } else {
         const r = gf === 'title' && aiTitle ? resolveWithAiTitle : resolve
-        out = finishValue(m.config, mainValue(m.mapping_type, m.config, r) ?? '', r)
+        out = finishValue(m.config, mainValue(m.mapping_type, m.config, r) ?? '', r, caseWords)
       }
       if (!cut) memo.set(gf, out)
       return out
@@ -234,7 +237,7 @@ export function createItemEvaluator(opts: {
     },
     finish(googleField, base) {
       const m = byField.get(googleField)
-      return m ? finishValue(m.config, base, resolve) : base
+      return m ? finishValue(m.config, base, resolve, caseWords) : base
     },
   }
 }

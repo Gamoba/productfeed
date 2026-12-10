@@ -3,6 +3,7 @@ import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-serve
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import MappingClient from '@/app/mapping/MappingClient'
 import { loadMasterFields } from '@/lib/masterFields'
+import { loadCaseWords } from '@/lib/caseWords'
 
 // LAG 1 — server fetches saved mappings + feed mode (both single-row queries)
 // so the user sees their existing mappings immediately. The expensive
@@ -26,7 +27,7 @@ export default async function FeedMappingPage({
 
   const db = adminDb()
 
-  const [mappingsRes, settingsRes, masters] = await Promise.all([
+  const [mappingsRes, settingsRes, masters, caseWords] = await Promise.all([
     db
       .from('feed_mappings')
       .select('google_field, mapping_type, config')
@@ -37,6 +38,7 @@ export default async function FeedMappingPage({
       .eq('feed_id', feedId)
       .maybeSingle(),
     feed.project_id ? loadMasterFields(db, feed.project_id) : Promise.resolve([]),
+    feed.project_id ? loadCaseWords(db, feed.project_id) : Promise.resolve([] as string[]),
   ])
 
   if (mappingsRes.error) {
@@ -51,6 +53,7 @@ export default async function FeedMappingPage({
       feedMode={feedMode}
       initialMappings={mappingsRes.data ?? []}
       projectId={feed.project_id ?? ''}
+      caseWords={caseWords}
       masters={masters.map((m) => ({ key: m.key, name: m.name, mapping_type: m.mapping_type, config: m.config }))}
     />
   )

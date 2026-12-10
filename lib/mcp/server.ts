@@ -16,6 +16,7 @@ import { z } from 'zod'
 import { loadMasterFields, masterNamesForFeed, MASTER_FIELD_TYPES } from '@/lib/masterFields'
 import { rulesReadMasters } from '@/lib/feedFilters'
 import { masterFieldUsage } from '@/lib/ops/masterFields'
+import { cleanCaseWords, loadCaseWords, CASE_WORDS_MAX, CASE_WORD_MAX_LENGTH } from '@/lib/caseWords'
 import { adminDb, getOwnedFeed, getOwnedProject, type OwnedFeed } from '@/lib/feeds'
 import { getAgencyOverview } from '@/lib/agencyOverview'
 import { getUsableMemberships } from '@/lib/accounts'
@@ -111,7 +112,9 @@ mapping_type and config:
   Patterns are tried top-down; the first match wins and fills the template ($1, $2 … = groups). lookup rewrites each captured group first (ml → M/L). No match gives an empty value. Max 2000 characters per pattern; nested repetition such as (a+)+ is refused.
 - MASTER: { master: <key> } takes the value of the shop's master field <key> (see list_master_fields); the field's own onlyIf/transforms still apply.
 - REMOVE: {} removes the field's mapping.
-Any type may add config.onlyIf = { conditions: [{ field: <source>, operator, value, logic: null|"AND"|"OR", ignoreCase?: true }], rules?: [{ conditions, value: ValueSpec }], else: ValueSpec } where ValueSpec = { type: "empty"|"static"|"field", value } or { type: "combine", blocks, skipEmpty? }. Condition operators: equals, not_equals, contains, not_contains, contains_word, not_contains_word, starts_with, ends_with, greater_than, less_than, is_empty, is_not_empty; each comparing operator also has a "<operator>_field" form whose value is another <source> instead of text (e.g. price less_than_field compare_at_price).
+Any type may add config.transforms = [ ... ], applied in order after onlyIf: { type: "STRIP_HTML" } | { type: "FIND_REPLACE", pairs } | { type: "TRUNCATE", maxChars } | { type: "PREFIX_SUFFIX", prefix?, suffix? } | { type: "CHANGE_CASE", mode?: "title"|"sentence"|"lower"|"upper", onlyShouting?: false, threshold?: 70, smallWords?: ["til", "med", …] }.
+  CHANGE_CASE rewrites text written in capitals (default Title case, only when at least threshold % of the letters are capitals). It keeps the shop's case word list (get_case_words) as written, writes the brand as in vendor, lowercases units after a number (5MM → 5mm), and leaves words with digits, sizes (XS, XL) and words without vowels (BCD) as they are. Default small words: til, med, og, af, for, i, på, uden, inkl, eller, fra, ved.
+Any type may add config.onlyIf = { conditions: [{ field: <source>, operator, value, logic: null|"AND"|"OR", caseSensitive?: false }], rules?: [{ conditions, value: ValueSpec }], else: ValueSpec } where ValueSpec = { type: "empty"|"static"|"field", value } or { type: "combine", blocks, skipEmpty? }. Condition operators: equals, not_equals, contains, not_contains, contains_word, not_contains_word, starts_with, ends_with, greater_than, less_than, is_empty, is_not_empty; each comparing operator also has a "<operator>_field" form whose value is another <source> instead of text (e.g. price less_than_field compare_at_price).
 <source> is a standard field (see get_mapping → sources), "metafield:<namespace>.<key>", "ai_optimized_title", "url", or "feed:<feed field>" to reuse another mapped field's final value (e.g. feed:color), or "master:<key>" to read one of the shop's master fields.
 Keep the config of the other kind of keys exactly as get_mapping shows them; only send the fields you change.`
 
@@ -455,6 +458,44 @@ export function createFeedFlowServer(caller: McpCaller): McpServer {
   )
 
   // ── Master fields (shop level) ─────────────────────────────────────────────
+
+  server.registerTool(
+    'get_case_words',
+    {
+      title: "Shop's case word list",
+      description: 'Words and phrases the CHANGE_CASE transform writes exactly as listed (DIN, SI-TECH, Aqua Lung), one list per shop, shared by its feeds.',
+      inputSchema: { shop_id: shopIdArg },
+      annotations: READ,
+    },
+    tool(async ({ shop_id }: { shop_id: string }) => {
+      await shop(shop_id)
+      return ok({ words: await loadCaseWords(db, shop_id) })
+    })
+  )
+
+  server.registerTool(
+    'set_case_words',
+    {
+      title: "Set the shop's case word list",
+      description: 'Replace the whole case word list (read get_case_words first and send the full new list). Each entry is written exactly as given wherever CHANGE_CASE rewrites a value; matching ignores case, and a phrase of several words matches as a whole. Every feed of the shop follows.',
+      inputSchema: {
+        shop_id: shopIdArg,
+        words: z.array(z.string().min(1).max(CASE_WORD_MAX_LENGTH)).max(CASE_WORDS_MAX),
+      },
+      annotations: WRITE,
+    },
+    tool(async ({ shop_id, words }: { shop_id: string; words: string[] }) => {
+      await shop(shop_id)
+      const prev = await loadCaseWords(db, shop_id)
+      const next = cleanCaseWords(words)
+      const show = (w: string[]) => (w.length ? w.join(', ') : null)
+      return text(
+        await proposeForShop(shop_id, { kind: 'case_words', words: next }, 'Case word list ({n} words)'.replace('{n}', String(next.length)), [
+          { label: 'Words', before: show(prev), after: show(next) },
+        ])
+      )
+    })
+  )
 
   server.registerTool(
     'list_master_fields',

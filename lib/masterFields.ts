@@ -84,7 +84,7 @@ export function masterUsage(
  */
 export function attachMasterResolvers(
   products: SupabaseProduct[],
-  ctx: { masters: (EvalMasterField & { name?: string })[]; mappings: EvalMapping[]; marketUrl: string | null }
+  ctx: { masters: (EvalMasterField & { name?: string })[]; mappings: EvalMapping[]; marketUrl: string | null; caseWords?: string[] }
 ): void {
   const names: MasterNames = new Map(ctx.masters.map((m) => [m.key, m.name ?? m.key]))
   for (const product of products) {
@@ -94,6 +94,7 @@ export function attachMasterResolvers(
       ev ??= createItemEvaluator({
         mappings: ctx.mappings,
         masters: ctx.masters,
+        caseWords: ctx.caseWords,
         resolveSource: (f) => resolveField(f, product, ctx.marketUrl),
         aiTitle: typeof t === 'string' && t.trim() ? t : null,
       })
