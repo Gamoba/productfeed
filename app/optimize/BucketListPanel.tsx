@@ -24,6 +24,9 @@ export function BucketListPanel({
   const [editName, setEditName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  // The bucket whose delete is being confirmed, and whether its titles go too.
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [removeTitles, setRemoveTitles] = useState(true)
 
   function handleCreate() {
     setError(null)
@@ -54,18 +57,16 @@ export function BucketListPanel({
     })
   }
 
-  function handleDelete(id: string, bname: string) {
+  function handleDelete(id: string) {
     setError(null)
-    if (
-      !confirm(
-        `Delete the bucket “${bname}”? Its products are removed from the bucket, but titles it has already made stay in the feed.`
-      )
-    )
-      return
     startTransition(async () => {
-      const r = await deleteBucket(feedId, id)
+      const r = await deleteBucket(feedId, id, removeTitles)
       if (r.error) setError(r.error)
-      else setList((prev) => prev.filter((b) => b.id !== id))
+      else {
+        setList((prev) => prev.filter((b) => b.id !== id))
+        setDeletingId(null)
+        if (r.removed) router.refresh()
+      }
     })
   }
 
@@ -138,7 +139,8 @@ export function BucketListPanel({
                             className="shell-menu-item neg"
                             onClick={() => {
                               close()
-                              handleDelete(b.id, b.name)
+                              setRemoveTitles(true)
+                              setDeletingId(b.id)
                             }}
                           >
                             Delete bucket
@@ -158,12 +160,45 @@ export function BucketListPanel({
                           .filter(Boolean)
                           .join(' · ')}
                   </p>
+                  {deletingId === b.id ? (
+                    <div className="ts-bdelete" role="group" aria-label={`Delete ${b.name}`}>
+                      <p>Delete “{b.name}”? Its products leave the bucket.</p>
+                      {(() => {
+                        const titles = b.aiGenerated + b.humanEdited + b.needsReview + b.keptOriginal
+                        return titles > 0 ? (
+                          <label className="ts-bdelete-check">
+                            <input
+                              type="checkbox"
+                              checked={removeTitles}
+                              onChange={(e) => setRemoveTitles(e.target.checked)}
+                            />
+                            Also remove the {formatNumber(titles)} {titles === 1 ? 'title' : 'titles'} it made, so
+                            those products use the title mapping again
+                          </label>
+                        ) : null
+                      })()}
+                      <div className="ts-bfoot">
+                        <button type="button" onClick={() => setDeletingId(null)} className="ff-btn-ghost">
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(b.id)}
+                          disabled={isPending}
+                          className="ff-btn-primary ts-bdelete-go"
+                        >
+                          {isPending ? 'Deleting…' : 'Delete bucket'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                   <div className="ts-bfoot">
                     <span className={state.cls}>{state.label}</span>
                     <Link href={`/feed/${feedId}/optimize/${b.id}`} className="link">
                       Open
                     </Link>
                   </div>
+                  )}
                 </>
               )}
             </div>

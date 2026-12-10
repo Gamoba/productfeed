@@ -956,15 +956,15 @@ export function createFeedFlowServer(caller: McpCaller): McpServer {
     'list_title_buckets',
     {
       title: 'AI Titles buckets',
-      description: "The feed's AI Titles buckets: groups of products that get titles in the same style, with how many products each has and how many titles are AI-generated, edited by hand, or waiting for review.",
+      description: "The feed's AI Titles buckets: groups of products that get titles in the same style, with how many products each has and how many titles are AI-generated, edited by hand, waiting for review, or rejected (kept original, so the title mapping is used). titles_without_bucket counts saved titles that belong to no bucket (e.g. left by a deleted bucket); the feed still uses them instead of the title mapping until reset_ai_titles removes them.",
       inputSchema: { feed_id: feedIdArg },
       annotations: READ,
     },
     tool(async ({ feed_id }: { feed_id: string }) => {
       await feed(feed_id)
-      const list = await titleBuckets.listBuckets(feed_id)
-      return ok(
-        list.map((b) => ({
+      const [list, withoutBucket] = await Promise.all([titleBuckets.listBuckets(feed_id), titleSvc.countTitlesWithoutBucket(feed_id)])
+      return ok({
+        buckets: list.map((b) => ({
           bucket_id: b.id,
           name: b.name,
           method: b.method,
@@ -972,8 +972,10 @@ export function createFeedFlowServer(caller: McpCaller): McpServer {
           ai_generated: b.aiGenerated,
           edited_by_hand: b.humanEdited,
           waiting_for_review: b.needsReview,
-        }))
-      )
+          kept_original: b.keptOriginal,
+        })),
+        titles_without_bucket: withoutBucket,
+      })
     })
   )
 
@@ -1106,10 +1108,32 @@ export function createFeedFlowServer(caller: McpCaller): McpServer {
   )
 
   server.registerTool(
+    'reset_ai_titles',
+    {
+      title: 'Remove saved titles (use the title mapping again)',
+      description: 'A saved title (AI-generated, edited by hand, or an old "keep original") replaces the title mapping in the feed. This removes the saved titles of the given products, and/or every title that belongs to no bucket (titles_without_bucket in list_title_buckets), so the feed uses the title mapping again. Cannot be undone; a later bucket run may propose new titles for those products.',
+      inputSchema: {
+        feed_id: feedIdArg,
+        product_refs: z.array(z.string().min(1)).max(1000).default([]).describe('Product ids (shopify_id) whose saved title to remove'),
+        without_bucket: z.boolean().default(false).describe('Also remove every saved title that belongs to no bucket'),
+      },
+      annotations: { ...WRITE, destructiveHint: true },
+    },
+    tool(async ({ feed_id, product_refs, without_bucket }: { feed_id: string; product_refs: string[]; without_bucket: boolean }) => {
+      const f = await feed(feed_id)
+      if (!product_refs.length && !without_bucket) return fail('Give product_refs, without_bucket: true, or both')
+      const details: ChangeDetail[] = []
+      if (without_bucket) details.push({ label: 'Titles without a bucket', before: String(await titleSvc.countTitlesWithoutBucket(feed_id)), after: '0' })
+      if (product_refs.length) details.push({ label: 'Products', before: product_refs.slice(0, 50).join(', ') + (product_refs.length > 50 ? ' …' : ''), after: 'title mapping' })
+      return text(await propose(f, { kind: 'title_reset', product_refs, without_bucket }, `Remove saved titles${without_bucket ? ' without a bucket' : ''}${product_refs.length ? ` for ${product_refs.length} product(s)` : ''}`, details))
+    })
+  )
+
+  server.registerTool(
     'review_ai_titles',
     {
       title: 'Approve or reject AI titles',
-      description: 'Decide on titles waiting for review (list_title_review): approve the proposed title, approve with your own edited title, or reject (the product keeps its original title). Approved titles go into the feed.',
+      description: 'Decide on titles waiting for review (list_title_review): approve the proposed title, approve with your own edited title, or reject (no AI title: the feed uses the title mapping, and re-runs leave the product alone). Approved titles go into the feed.',
       inputSchema: {
         feed_id: feedIdArg,
         bucket_id: z.string().uuid(),

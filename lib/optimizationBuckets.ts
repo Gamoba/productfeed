@@ -65,6 +65,8 @@ export type BucketSummary = Bucket & {
   aiGenerated: number
   humanEdited: number
   needsReview: number
+  /** Proposals turned down (keep original): no title, the mapping is used. */
+  keptOriginal: number
 }
 
 // A candidate product that already belongs to a DIFFERENT bucket. `title` is the
@@ -225,23 +227,25 @@ export async function listBuckets(feedId: string): Promise<BucketSummary[]> {
     memberCount.set(m.bucket_id, (memberCount.get(m.bucket_id) ?? 0) + 1)
   }
 
-  const statusCount = new Map<string, { ai: number; human: number; review: number }>()
+  const statusCount = new Map<string, { ai: number; human: number; review: number; kept: number }>()
   for (const o of (opts ?? []) as { bucket_id: string; status: ExistingStatus }[]) {
-    const s = statusCount.get(o.bucket_id) ?? { ai: 0, human: 0, review: 0 }
+    const s = statusCount.get(o.bucket_id) ?? { ai: 0, human: 0, review: 0, kept: 0 }
     if (o.status === 'ai_generated') s.ai++
     else if (o.status === 'human_edited') s.human++
+    else if (o.status === 'rejected') s.kept++
     else s.review++
     statusCount.set(o.bucket_id, s)
   }
 
   return ((buckets ?? []) as Bucket[]).map((b) => {
-    const s = statusCount.get(b.id) ?? { ai: 0, human: 0, review: 0 }
+    const s = statusCount.get(b.id) ?? { ai: 0, human: 0, review: 0, kept: 0 }
     return {
       ...b,
       memberCount: memberCount.get(b.id) ?? 0,
       aiGenerated: s.ai,
       humanEdited: s.human,
       needsReview: s.review,
+      keptOriginal: s.kept,
     }
   })
 }
@@ -286,13 +290,28 @@ export async function setBucketMethod(
   if (error) dbError('optimizationBuckets', error)
 }
 
-export async function deleteBucket(feedId: string, bucketId: string): Promise<void> {
+// With `removeTitles`, the titles the bucket made (and its review queue and
+// rejections) are deleted first, so those products go back to the feed's title
+// mapping. Without it they stay in the feed with no bucket (bucket_id is SET
+// NULL), as before. Returns how many titles were removed.
+export async function deleteBucket(feedId: string, bucketId: string, removeTitles = false): Promise<number> {
+  let removed = 0
+  if (removeTitles) {
+    const { count, error: tErr } = await db()
+      .from('product_title_optimizations')
+      .delete({ count: 'exact' })
+      .eq('feed_id', feedId)
+      .eq('bucket_id', bucketId)
+    if (tErr) dbError('optimizationBuckets', tErr)
+    removed = count ?? 0
+  }
   const { error } = await db()
     .from('optimization_buckets')
     .delete()
     .eq('id', bucketId)
     .eq('feed_id', feedId)
   if (error) dbError('optimizationBuckets', error)
+  return removed
 }
 
 // ── Per-bucket filters ───────────────────────────────────────────────────────
@@ -704,7 +723,7 @@ async function getBucketScope(feedId: string, bucketId: string): Promise<Optimiz
     const e = existingByRef.get(p.shopify_id)
     if (!e) summary.notYetOptimized++
     else if (e.status === 'ai_generated') summary.alreadyOptimized++
-    else if (e.status === 'human_edited') summary.humanEdited++
+    else if (e.status === 'human_edited' || e.status === 'rejected') summary.humanEdited++
     else summary.needsReview++
   }
 

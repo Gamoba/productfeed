@@ -267,25 +267,81 @@ export async function listBucketReview(feedId: string, bucketId: string): Promis
   }))
 }
 
-// Reject a needs_review proposal: lock the product to its ORIGINAL title and
-// mark it human_edited, so the feed keeps the original and re-runs leave it
-// alone (it won't return to the review queue). Reuses saveManualTitle's upsert
-// (which preserves bucket_id and clears validation_issues).
+// Reject a needs_review proposal ("keep original"): status 'rejected' with no
+// title of its own, so the feed uses the title mapping (as for a product with
+// no row), and re-runs leave the product alone (it won't return to the review
+// queue). Before migration 073 this saved the Shopify title as a human_edited
+// title, which locked out the mapping. bucket_id is kept.
 export async function rejectOptimization(feedId: string, productRef: string): Promise<void> {
-  const { data } = await adminDb()
+  const db = adminDb()
+  const { data } = await db
     .from('product_title_optimizations')
     .select('original_title')
     .eq('feed_id', feedId)
     .eq('product_ref', productRef)
     .maybeSingle()
-  const original = data?.original_title as string | undefined
-  if (!original) throw new Error('The product has no optimisation row to reject')
-  await saveManualTitle(feedId, productRef, original)
+  if (!data?.original_title) throw new Error('The product has no optimisation row to reject')
+  const { error } = await db
+    .from('product_title_optimizations')
+    .update({
+      status: 'rejected',
+      optimized_title: null,
+      validation_issues: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('feed_id', feedId)
+    .eq('product_ref', productRef)
+  if (error) dbError('titleOptimizationService', error)
+}
+
+// ── Reset (back to the title mapping) ────────────────────────────────────────
+
+// Removes the saved title rows of the given products (AI title, hand-written
+// title, review proposal or rejection), so the feed uses the title mapping
+// again. A later bucket run may propose a new title for them. Returns how many
+// rows were removed.
+export async function resetTitles(feedId: string, productRefs: string[]): Promise<number> {
+  const refs = [...new Set(productRefs.filter(Boolean))]
+  const db = adminDb()
+  let removed = 0
+  for (let i = 0; i < refs.length; i += 200) {
+    const { count, error } = await db
+      .from('product_title_optimizations')
+      .delete({ count: 'exact' })
+      .eq('feed_id', feedId)
+      .in('product_ref', refs.slice(i, i + 200))
+    if (error) dbError('titleOptimizationService', error)
+    removed += count ?? 0
+  }
+  return removed
+}
+
+// Titles that belong to no bucket: left behind when a bucket was deleted
+// before titles were removed with it, or made by the old feed-wide run. The
+// feed still uses them, and no bucket page shows them.
+export async function countTitlesWithoutBucket(feedId: string): Promise<number> {
+  const { count, error } = await adminDb()
+    .from('product_title_optimizations')
+    .select('product_ref', { count: 'exact', head: true })
+    .eq('feed_id', feedId)
+    .is('bucket_id', null)
+  if (error) return 0
+  return count ?? 0
+}
+
+export async function resetTitlesWithoutBucket(feedId: string): Promise<number> {
+  const { count, error } = await adminDb()
+    .from('product_title_optimizations')
+    .delete({ count: 'exact' })
+    .eq('feed_id', feedId)
+    .is('bucket_id', null)
+  if (error) dbError('titleOptimizationService', error)
+  return count ?? 0
 }
 
 // ── Results (the bucket's whole catalogue + its optimization state) ───────────
 
-export type ResultStatus = 'ai_generated' | 'human_edited' | 'needs_review' | 'not_optimized'
+export type ResultStatus = 'ai_generated' | 'human_edited' | 'needs_review' | 'rejected' | 'not_optimized'
 
 // One row in the unified Results view: original vs. new title + status. new_title
 // is the accepted title, or (for needs_review) the proposed title that failed
@@ -305,6 +361,7 @@ const RESULT_ORDER: Record<ResultStatus, number> = {
   not_optimized: 1,
   ai_generated: 2,
   human_edited: 3,
+  rejected: 4,
 }
 
 // Every product in the bucket, joined with its optimization row (if any).
@@ -371,7 +428,7 @@ export async function listBucketResults(feedId: string, bucketId: string): Promi
     return {
       product_ref: ref,
       original_title: (opt.original_title as string | null) ?? titleByRef.get(ref) ?? '',
-      new_title: (opt.optimized_title as string | null) ?? (opt.proposed_title as string | null) ?? null,
+      new_title: opt.status === 'rejected' ? null : (opt.optimized_title as string | null) ?? (opt.proposed_title as string | null) ?? null,
       status: opt.status as ResultStatus,
       validation_issues: (opt.validation_issues as ValidationIssue[] | null) ?? [],
       image_url,
@@ -440,7 +497,7 @@ export async function getBucketProductDetail(feedId: string, productRef: string)
     product_ref: productRef,
     current_title: (prod as SupabaseProduct).title ?? '',
     original_title: (opt?.original_title as string | undefined) ?? (prod as SupabaseProduct).title ?? '',
-    new_title: (opt?.optimized_title as string | null) ?? (opt?.proposed_title as string | null) ?? null,
+    new_title: opt?.status === 'rejected' ? null : (opt?.optimized_title as string | null) ?? (opt?.proposed_title as string | null) ?? null,
     status,
     validation_issues: (opt?.validation_issues as ValidationIssue[] | null) ?? [],
     fields,

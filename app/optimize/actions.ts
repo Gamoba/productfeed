@@ -10,6 +10,9 @@ import { logActivity, type Actor } from '@/lib/activity'
 import { enforceRateLimit } from '@/lib/rateLimit'
 import { clientMessage } from '@/lib/errors'
 import * as svc from '@/lib/titleOptimizationService'
+import { applyTitleReset } from '@/lib/ops/titles'
+import { afterResponse, refreshFeedCache } from '@/lib/ops/feedConfig'
+import type { User } from '@supabase/supabase-js'
 import * as buckets from '@/lib/optimizationBuckets'
 import * as workshop from '@/lib/bucketExamples'
 import type { OverlapSummary } from '@/lib/titleOptimizationScope'
@@ -325,13 +328,20 @@ export async function setBucketMethod(
   }
 }
 
-export async function deleteBucket(feedId: string, bucketId: string): Promise<{ error?: string }> {
+// With `removeTitles`, the titles the bucket made go too, so those products
+// use the title mapping again (lib/optimizationBuckets deleteBucket).
+export async function deleteBucket(
+  feedId: string,
+  bucketId: string,
+  removeTitles = false
+): Promise<{ error?: string; removed?: number }> {
   const g = await requireOwnedBucket(feedId, bucketId)
   if ('error' in g) return g
   try {
-    await buckets.deleteBucket(feedId, bucketId)
-    await logTitles(g.user, feedId, 'Bucket deleted', g.bucketName, null)
-    return {}
+    const removed = await buckets.deleteBucket(feedId, bucketId, removeTitles)
+    await logTitles(g.user, feedId, 'Bucket deleted', g.bucketName, removeTitles ? `${removed} saved titles removed` : null)
+    if (removed > 0) await afterResponse(() => refreshFeedCache(adminDb(), feedId))
+    return { removed }
   } catch (e) {
     return { error: (e as Error).message }
   }
@@ -708,6 +718,28 @@ export async function rejectBucketReview(
   } catch (e) {
     return { error: (e as Error).message }
   }
+}
+
+// Remove the saved title of one product in the bucket, so the feed uses the
+// title mapping again (lib/ops/titles applyTitleReset).
+export async function resetBucketTitle(
+  feedId: string,
+  bucketId: string,
+  productRef: string
+): Promise<{ error?: string }> {
+  const g = await requireOwnedBucket(feedId, bucketId)
+  if ('error' in g) return g
+  const r = await applyTitleReset(adminDb(), { user: g.user as User }, feedId, { productRefs: [productRef] })
+  return r.error ? { error: r.error } : {}
+}
+
+// Remove every saved title that belongs to no bucket (left by deleted
+// buckets), so those products use the title mapping again.
+export async function resetTitlesWithoutBucket(feedId: string): Promise<{ error?: string; removed?: number }> {
+  const g = await requireOwnedFeed(feedId)
+  if ('error' in g) return g
+  const r = await applyTitleReset(adminDb(), { user: g.user as User }, feedId, { withoutBucket: true })
+  return r.error ? { error: r.error } : { removed: r.changed ?? 0 }
 }
 
 // ── Example workshop (per-bucket few-shot curation) ──────────────────────────

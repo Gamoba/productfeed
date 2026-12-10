@@ -11,7 +11,9 @@ import { adminDb } from '@/lib/feeds'
 import { applyFeedFilters, type FeedFilter } from '@/lib/feedFilters'
 import type { SupabaseProduct } from '@/lib/sync'
 
-export type ExistingStatus = 'ai_generated' | 'human_edited' | 'needs_review'
+// 'rejected': a proposal someone turned down (keep original). No title of its
+// own, so the feed uses the title mapping; protected on re-runs like human_edited.
+export type ExistingStatus = 'ai_generated' | 'human_edited' | 'needs_review' | 'rejected'
 
 // What we already have stored for a product. original_title is the re-run
 // source (never optimized_title — avoids the "telephone game"). source_hash
@@ -25,7 +27,7 @@ export type ExistingOptimization = {
 export type OverlapSummary = {
   inScope: number
   alreadyOptimized: number // status = 'ai_generated'
-  humanEdited: number // status = 'human_edited' (protected — needs deliberate opt-in to overwrite)
+  humanEdited: number // status = 'human_edited' or 'rejected' (protected — needs deliberate opt-in to overwrite)
   needsReview: number // status = 'needs_review'
   notYetOptimized: number // no existing row
 }
@@ -129,7 +131,7 @@ export async function getOptimizationScope(
       summary.notYetOptimized++
     } else if (existing.status === 'ai_generated') {
       summary.alreadyOptimized++
-    } else if (existing.status === 'human_edited') {
+    } else if (existing.status === 'human_edited' || existing.status === 'rejected') {
       summary.humanEdited++
     } else {
       summary.needsReview++

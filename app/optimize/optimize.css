@@ -32,7 +32,9 @@
   width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none;
   background: var(--card-2); font-style: normal; font-size: 11px; font-weight: 600;
 }
-.ts-step span { display: flex; flex-direction: column; line-height: 1.15; }
+/* The label inside the pill. Not `.ts-step span`: an inert step's pill is a
+   span too, and stacking it put the number above the text. */
+.ts-step > * > span { display: flex; flex-direction: column; line-height: 1.15; }
 .ts-step b { font-size: 12.5px; font-weight: 500; color: var(--card-fg); }
 .ts-step small { font-size: 11px; }
 .ts-step.done i { background: var(--good-bg); color: var(--good); }
@@ -81,3 +83,16 @@
 .ts-foot > span { margin-right: auto; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { .ts { animation: none; } }
+
+/* Deleting a bucket: inline confirm with the choice to remove its titles. */
+.ts-bdelete { display: flex; flex-direction: column; gap: 8px; margin-top: auto; font-size: 13px; color: var(--body); }
+.ts-bdelete p { margin: 0; }
+.ts-bdelete-check { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.ts-bdelete-check input { margin-top: 2px; accent-color: var(--accent-ink); }
+.ts-bdelete-go { background: var(--bad); }
+.ts-bdelete-go:hover { background: var(--bad); filter: brightness(0.92); }
+
+/* Saved titles that belong to no bucket. */
+.ts-orphans { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.ts-orphans p { margin: 0; }
+.ts-orphans-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

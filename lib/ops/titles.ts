@@ -13,7 +13,7 @@ import { enforceRateLimit } from '@/lib/rateLimit'
 import * as buckets from '@/lib/optimizationBuckets'
 import * as svc from '@/lib/titleOptimizationService'
 import * as workshop from '@/lib/bucketExamples'
-import type { OpContext, OpResult } from '@/lib/ops/feedConfig'
+import { afterResponse, refreshFeedCache, type OpContext, type OpResult } from '@/lib/ops/feedConfig'
 
 export type TitleBucketInput = { id?: string; name?: string; method?: buckets.BucketMethod }
 export type TitleDecision = { product_ref: string; action: 'approve' | 'reject'; title?: string }
@@ -177,5 +177,32 @@ export async function applyTitleRun(
     return left > 0 ? { warnings: [`${left} products in the bucket still have no title; ask again to continue.`] } : {}
   } catch (err) {
     return { error: message(err, 'applyTitleRun') }
+  }
+}
+
+// Removes saved titles so the feed uses the title mapping again: the given
+// products, and/or every title that belongs to no bucket (left by a deleted
+// bucket or the old feed-wide run). A later bucket run may propose new titles
+// for them. The feed is re-validated after the response.
+export async function applyTitleReset(
+  db: SupabaseClient,
+  ctx: OpContext,
+  feedId: string,
+  input: { productRefs?: string[]; withoutBucket?: boolean }
+): Promise<OpResult> {
+  try {
+    let removed = 0
+    if (input.withoutBucket) removed += await svc.resetTitlesWithoutBucket(feedId)
+    if (input.productRefs?.length) removed += await svc.resetTitles(feedId, input.productRefs)
+    if (removed === 0) return { changed: 0, warnings: ['No saved titles matched; nothing changed.'] }
+    const what = [
+      input.withoutBucket ? 'titles without a bucket' : null,
+      input.productRefs?.length ? `${input.productRefs.length} product(s): ${input.productRefs.slice(0, 20).join(', ')}${input.productRefs.length > 20 ? ' …' : ''}` : null,
+    ].filter(Boolean).join('; ')
+    await log(db, ctx, feedId, 'Saved titles removed, the title mapping is used again', null, `${removed} removed (${what})`)
+    await afterResponse(() => refreshFeedCache(db, feedId))
+    return { changed: removed }
+  } catch (err) {
+    return { error: message(err, 'applyTitleReset') }
   }
 }

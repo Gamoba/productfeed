@@ -26,6 +26,7 @@ const STATUS_LABEL: Record<string, string> = {
   ai_generated: 'Optimised',
   human_edited: 'Edited by hand',
   needs_review: 'Awaiting review',
+  rejected: 'Rejected, uses the mapping',
   not_optimized: 'Not optimised',
 }
 

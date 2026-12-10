@@ -5,18 +5,21 @@
 // needs_review work happens here via the status filter + per-row Approve/Reject.
 //
 // Inline edit: change the title field → ✓ (save → human_edited) / ✕ (revert).
-// needs_review rows also get an explicit Approve (save the proposal as-is) and
-// Reject (lock to original). Already-optimized rows get Reject as "revert to
-// original". Expanding a row lazy-loads its read-only product data.
+// needs_review rows also get an explicit Approve (save the proposal as-is).
+// Reject removes the AI title: the feed uses the title mapping and re-runs
+// skip the product (status 'rejected'). Reset removes the saved row entirely:
+// the mapping is used and a later run may propose a new title. Expanding a row
+// lazy-loads its read-only product data.
 
 import { useEffect, useState } from 'react'
-import { listBucketResults, getBucketProductDetail, saveBucketReviewTitle, rejectBucketReview } from './actions'
+import { listBucketResults, getBucketProductDetail, saveBucketReviewTitle, rejectBucketReview, resetBucketTitle } from './actions'
 import type { ResultItem, ResultStatus, ProductDetail } from '@/lib/titleOptimizationService'
 
 const STATUS_META: Record<ResultStatus, { label: string; badge: string }> = {
   ai_generated: { label: 'Optimised', badge: 'ff-badge-success' },
   human_edited: { label: 'Edited by hand', badge: 'ff-badge-accent' },
   needs_review: { label: 'Awaiting review', badge: 'ff-badge-warning' },
+  rejected: { label: 'Rejected, uses the mapping', badge: 'ff-badge-neutral' },
   not_optimized: { label: 'Not optimised', badge: 'ff-badge-neutral' },
 }
 
@@ -26,6 +29,7 @@ const FILTERS: { id: ResultStatus | 'all'; label: string }[] = [
   { id: 'not_optimized', label: 'Not optimised' },
   { id: 'ai_generated', label: 'Optimised' },
   { id: 'human_edited', label: 'Edited by hand' },
+  { id: 'rejected', label: 'Rejected' },
 ]
 
 function CheckIcon() {
@@ -174,9 +178,17 @@ export function BucketResultsPanel({
     const r = await rejectBucketReview(feedId, bucketId, ref)
     if (r.error) setError(r.error)
     else {
-      const original = items.find((i) => i.product_ref === ref)?.original_title ?? ''
-      applyLocal(ref, { new_title: original, status: 'human_edited', validation_issues: [] })
+      applyLocal(ref, { new_title: null, status: 'rejected', validation_issues: [] })
     }
+    setBusy(null)
+  }
+
+  async function reset(ref: string) {
+    setError(null)
+    setBusy(ref)
+    const r = await resetBucketTitle(feedId, bucketId, ref)
+    if (r.error) setError(r.error)
+    else applyLocal(ref, { new_title: null, status: 'not_optimized', validation_issues: [] })
     setBusy(null)
   }
 
@@ -269,7 +281,11 @@ export function BucketResultsPanel({
                         <input
                           value={draft}
                           onChange={(e) => setDrafts((p) => ({ ...p, [it.product_ref]: e.target.value }))}
-                          placeholder={it.status === 'not_optimized' ? 'No title yet. Write one to save' : ''}
+                          placeholder={
+                            it.status === 'not_optimized' || it.status === 'rejected'
+                              ? 'The feed uses the title mapping. Write a title to save one'
+                              : ''
+                          }
                           className="ff-input flex-1 min-w-0"
                           style={{ fontSize: '12px' }}
                           aria-label="New title"
@@ -329,16 +345,28 @@ export function BucketResultsPanel({
                             Approve
                           </button>
                         )}
-                        {hasRow && (
+                        {hasRow && it.status !== 'rejected' && (
                           <button
                             type="button"
                             onClick={() => reject(it.product_ref)}
                             disabled={rowBusy}
                             className="ff-btn-ghost"
                             style={{ fontSize: '11px', padding: '0 8px', color: 'var(--accent-red)' }}
-                            title="Go back to the original title from Shopify"
+                            title="Remove this title: the feed uses the title mapping, and later runs skip this product"
                           >
                             Reject
+                          </button>
+                        )}
+                        {hasRow && (
+                          <button
+                            type="button"
+                            onClick={() => reset(it.product_ref)}
+                            disabled={rowBusy}
+                            className="ff-btn-ghost"
+                            style={{ fontSize: '11px', padding: '0 8px' }}
+                            title="Remove what is saved for this product: the feed uses the title mapping, and a later run may propose a new title"
+                          >
+                            Reset
                           </button>
                         )}
                       </div>

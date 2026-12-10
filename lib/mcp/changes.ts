@@ -29,6 +29,7 @@ import {
   applyTitleBucketSave,
   applyTitleConfig,
   applyTitleReview,
+  applyTitleReset,
   applyTitleRun,
   applyTitleScope,
   type TitleBucketInput,
@@ -52,6 +53,7 @@ export type ChangePayload =
   | { kind: 'title_config'; bucket_id: string; config: BucketTitleConfig }
   | { kind: 'title_review'; bucket_id: string; decisions: TitleDecision[] }
   | { kind: 'title_run'; bucket_id: string; rerun: boolean; limit: number }
+  | { kind: 'title_reset'; product_refs: string[]; without_bucket: boolean }
   // Shop-level (no feed): applied to the change's project_id.
   | { kind: 'master_field_save'; field: MasterFieldInput }
   | { kind: 'master_field_delete'; key: string }
@@ -94,6 +96,7 @@ export const AREA: Record<ChangePayload['kind'], string> = {
   title_config: 'AI Titles',
   title_review: 'AI Titles',
   title_run: 'AI Titles',
+  title_reset: 'AI Titles',
   master_field_save: 'Master fields',
   master_field_delete: 'Master fields',
   case_words: 'Mapping',
@@ -156,6 +159,8 @@ function run(
       return applyTitleReview(db, ctx, feedId, p.bucket_id, p.decisions)
     case 'title_run':
       return applyTitleRun(db, ctx, feedId, p.bucket_id, { rerun: p.rerun, limit: p.limit })
+    case 'title_reset':
+      return applyTitleReset(db, ctx, feedId, { productRefs: p.product_refs, withoutBucket: p.without_bucket })
   }
 }
 

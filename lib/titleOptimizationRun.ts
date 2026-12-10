@@ -59,7 +59,7 @@ export function planRun(scope: OptimizationScope, choice: RerunChoice): RunPlan 
     const existing = scope.existingByRef.get(p.shopify_id)
     if (!existing) {
       toProcess.push(p) // never optimized → always
-    } else if (existing.status === 'human_edited') {
+    } else if (existing.status === 'human_edited' || existing.status === 'rejected') {
       if (choice.rerun && choice.includeHumanEdited) toProcess.push(p)
       else skippedProtected.push(p.shopify_id)
     } else {

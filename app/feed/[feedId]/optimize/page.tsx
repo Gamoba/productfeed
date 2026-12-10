@@ -1,7 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { getOwnedFeed } from '@/lib/feeds'
-import { getOptimizationSettings } from '@/lib/titleOptimizationService'
+import { countTitlesWithoutBucket, getOptimizationSettings } from '@/lib/titleOptimizationService'
 import { listBuckets } from '@/lib/optimizationBuckets'
 import { OptimizeClient } from '@/app/optimize/OptimizeClient'
 
@@ -21,9 +21,10 @@ export default async function FeedOptimizePage({
   const feed = await getOwnedFeed(user.id, feedId)
   if (!feed) notFound()
 
-  const [settings, bucketList] = await Promise.all([
+  const [settings, bucketList, titlesWithoutBucket] = await Promise.all([
     getOptimizationSettings(feedId),
     listBuckets(feedId),
+    countTitlesWithoutBucket(feedId),
   ])
 
   return (
@@ -31,6 +32,7 @@ export default async function FeedOptimizePage({
       feedId={feedId}
       initialSettings={settings}
       initialBuckets={bucketList}
+      titlesWithoutBucket={titlesWithoutBucket}
     />
   )
 }
