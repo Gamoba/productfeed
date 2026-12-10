@@ -1,10 +1,11 @@
 import { redirect, notFound } from 'next/navigation'
+import { timed } from '@/lib/timing'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, canManageShop, getOwnedProject } from '@/lib/feeds'
 import { loadFeedList } from '@/lib/feedList'
 import { ShopFeedsClient } from './ShopFeedsClient'
 
-export default async function ProjectPage({
+async function ProjectPage({
   params,
 }: {
   params: Promise<{ projectId: string }>
@@ -51,3 +52,5 @@ export default async function ProjectPage({
     />
   )
 }
+
+export default timed('page shop', ProjectPage)

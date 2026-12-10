@@ -1,4 +1,5 @@
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
+import { timed } from '@/lib/timing'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { errorResponse } from '@/lib/errors'
 
@@ -17,7 +18,7 @@ function escapeIlike(s: string): string {
 // (vendors and product_types for the whole feed, not just the current page).
 // Used as LAG 2 by the products page so the topbar count, pagination and
 // filter dropdowns can render asynchronously without holding back LAG 1.
-export async function GET(req: Request) {
+async function handleGet(req: Request) {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
@@ -133,3 +134,5 @@ export async function GET(req: Request) {
     return errorResponse(err, 'GET /api/products/meta')
   }
 }
+
+export const GET = timed('api/products/meta', handleGet)

@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { timed } from '@/lib/timing'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { FeedClient } from '@/app/feed/FeedClient'
@@ -13,7 +14,7 @@ const TOTAL_GOOGLE_FIELDS = 39
 // countFilteredProducts call. Per-feed included/excluded counts are
 // computed client-side via /api/feeds/[feedId]/counts so the overview
 // renders immediately.
-export default async function FeedDetailPage({
+async function FeedDetailPage({
   params,
 }: {
   params: Promise<{ feedId: string }>
@@ -100,3 +101,5 @@ export default async function FeedDetailPage({
     />
   )
 }
+
+export default timed('page feed', FeedDetailPage)

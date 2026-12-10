@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { step, timed } from '@/lib/timing'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb } from '@/lib/feeds'
 import {
@@ -127,7 +128,7 @@ async function accountForHint(
   return hit ? (mccs.find((a) => a.id === hit.mcc_account_id) ?? null) : null
 }
 
-export async function GET(req: Request) {
+async function handleGet(req: Request) {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
@@ -137,9 +138,9 @@ export async function GET(req: Request) {
   try {
     const db = adminDb()
     const url = new URL(req.url)
-    const own = await listOwnAccounts(db, user.id)
+    const own = await step('accounts', listOwnAccounts(db, user.id))
     let current = pickCurrent(own, await currentAccountPreference())
-    const hinted = await accountForHint(db, own, current?.id ?? null, url.searchParams.get('project'), url.searchParams.get('feed'))
+    const hinted = await step('hint', accountForHint(db, own, current?.id ?? null, url.searchParams.get('project'), url.searchParams.get('feed')))
     if (hinted && hinted.id !== current?.id) {
       current = hinted
       await rememberCurrentAccount(hinted.id)
@@ -150,7 +151,7 @@ export async function GET(req: Request) {
     // Accounts without a usable plan show no shops or feeds (lib/entitlements).
     // When none of the user's User accounts can be used, the shell sends them
     // to Billing (`blocked`).
-    const ents = await getEntitlementsMany(db, allAccountIds)
+    const ents = await step('entitlements', getEntitlementsMany(db, allAccountIds))
     const accountIds = allAccountIds.filter((id) => {
       const e = ents.get(id)
       return !e || !shopsLocked(e)
@@ -162,8 +163,8 @@ export async function GET(req: Request) {
 
     // Clients reached through an agency (lib/mccAccess.ts): whole accounts,
     // and single feeds. Locked client accounts are left out, as above.
-    const reach = current?.type === 'mcc' ? await getMccReach(db, user.id, current.id) : { accountIds: [], feeds: [] }
-    const clientEnts = await getEntitlementsMany(db, [...reach.accountIds, ...reach.feeds.map((f) => f.accountId)])
+    const reach = current?.type === 'mcc' ? await step('mccReach', getMccReach(db, user.id, current.id)) : { accountIds: [], feeds: [] }
+    const clientEnts = await step('clientEntitlements', getEntitlementsMany(db, [...reach.accountIds, ...reach.feeds.map((f) => f.accountId)]))
     const usable = (id: string) => {
       const e = clientEnts.get(id)
       return !!e && !shopsLocked(e)
@@ -173,14 +174,14 @@ export async function GET(req: Request) {
     const shopAccountIds = [...accountIds, ...clientAccountIds]
     let feedOnlyProjectIds: string[] = []
     if (clientFeedIds.length) {
-      const { data: fp } = await db.from('feeds').select('project_id').in('id', clientFeedIds)
+      const { data: fp } = await step('feedOnlyProjects', db.from('feeds').select('project_id').in('id', clientFeedIds))
       feedOnlyProjectIds = [...new Set(((fp ?? []) as { project_id: string }[]).map((r) => r.project_id))]
     }
 
     // Account names come from listOwnAccounts above; only the shops are read here.
     const projectsRes =
       shopAccountIds.length || feedOnlyProjectIds.length
-        ? await db
+        ? await step('projects', db
             .from('projects')
             .select('id, account_id, name, shop_url, primary_domain, source_type, connection_status')
             .or(
@@ -191,7 +192,7 @@ export async function GET(req: Request) {
                 .filter(Boolean)
                 .join(',')
             )
-            .order('created_at', { ascending: true })
+            .order('created_at', { ascending: true }))
         : { data: [], error: null }
     if (projectsRes.error) throw projectsRes.error
 
@@ -209,12 +210,12 @@ export async function GET(req: Request) {
     let feeds: ShellData['feeds'] = []
     // Independent of each other, so they run together (each round trip to the
     // database counts on every page load).
-    const [feedsRes, attention] = await Promise.all([
+    const [feedsRes, attention] = await step('feeds+attention', Promise.all([
       projectIds.length
         ? db.from('feeds').select('*').in('project_id', projectIds).order('created_at', { ascending: true })
         : Promise.resolve({ data: [], error: null }),
       loadAttention(db, accountIds, projectIds),
-    ])
+    ]))
     if (projectIds.length) {
       const { data: feedRows, error: feedErr } = feedsRes
       if (feedErr) throw feedErr
@@ -225,12 +226,12 @@ export async function GET(req: Request) {
       // Small columns only: never xml_content. Cache and markets together.
       const ids = rows.map((r) => r.id)
       const [{ data: caches }, settingsRes, { data: requiredRows }] = rows.length
-        ? await Promise.all([
+        ? await step('feedDetails', Promise.all([
             db.from('feed_cache').select('feed_id, generated_at, validation_errors').in('feed_id', ids),
             db.from('shop_settings').select('feed_id, selected_country').in('feed_id', ids),
             // Only the required fields: at most 8 rows per feed.
             db.from('feed_mappings').select('feed_id, google_field').in('feed_id', ids).in('google_field', REQUIRED_GOOGLE_FIELDS).neq('mapping_type', ''),
-          ])
+          ]))
         : [{ data: [] }, { data: [], error: null }, { data: [] }]
       const cache = new Map(
         ((caches ?? []) as { feed_id: string; generated_at: string | null; validation_errors: { type?: string }[] | null }[]).map((c) => [c.feed_id, c])
@@ -249,10 +250,10 @@ export async function GET(req: Request) {
       for (const m of (requiredRows ?? []) as { feed_id: string }[]) {
         mappedRequired.set(m.feed_id, (mappedRequired.get(m.feed_id) ?? 0) + 1)
       }
-      const unpublished = await loadUnpublished(
+      const unpublished = await step('unpublished', loadUnpublished(
         db,
         rows.map((r) => ({ id: r.id, projectId: r.project_id, generatedAt: cache.get(r.id)?.generated_at ?? null }))
-      )
+      ))
       feeds = rows.map((r) => ({
         id: r.id,
         name: r.name,
@@ -286,7 +287,7 @@ export async function GET(req: Request) {
       feeds,
       attention,
       blocked,
-      ...(await loadFlags(db, user.id, memberships)),
+      ...(await step('flags', loadFlags(db, user.id, memberships))),
     }
     return NextResponse.json(body)
   } catch (err) {
@@ -324,3 +325,5 @@ async function loadAttention(
   return out
 }
 
+
+export const GET = timed('api/shell', handleGet)

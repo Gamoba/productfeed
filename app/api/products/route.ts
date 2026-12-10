@@ -1,4 +1,5 @@
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
+import { timed } from '@/lib/timing'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { errorResponse } from '@/lib/errors'
 import { toShopifyData, type SupabaseProduct } from '@/lib/sync'
@@ -13,7 +14,7 @@ function escapeIlike(s: string): string {
   return s.replace(/[%_\\]/g, '')
 }
 
-export async function GET(req: Request) {
+async function handleGet(req: Request) {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
@@ -172,3 +173,5 @@ export async function GET(req: Request) {
     return errorResponse(err, 'GET /api/products')
   }
 }
+
+export const GET = timed('api/products', handleGet)

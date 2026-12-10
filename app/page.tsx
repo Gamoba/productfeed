@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { timed } from '@/lib/timing'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, canManageShop } from '@/lib/feeds'
 import { getAgencyOverview } from '@/lib/agencyOverview'
@@ -10,7 +11,7 @@ import { AgencyDashboardClient } from './agency/AgencyDashboardClient'
 // Dashboard: every shop the account the user is working in can reach
 // (lib/currentAccount.ts) — its own, and for an agency its clients' — in one
 // table. Clicking a row opens the shop with its feeds.
-export default async function HomePage() {
+async function HomePage() {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
@@ -47,3 +48,5 @@ export default async function HomePage() {
   }
   return <AgencyDashboardClient initial={overview} account={current ? { name: current.name, type: current.type } : null} />
 }
+
+export default timed('page /', HomePage)

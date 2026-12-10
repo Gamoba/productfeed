@@ -1,4 +1,5 @@
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
+import { timed } from '@/lib/timing'
 import { getOwnedFeed } from '@/lib/feeds'
 import { errorResponse } from '@/lib/errors'
 import { countAndStore } from '@/lib/feedCounts'
@@ -6,7 +7,7 @@ import { countAndStore } from '@/lib/feedCounts'
 // LAG 2 endpoint for the feed overview page. countFilteredProducts paginates
 // through the products table and applies the feed's filters in JS — too slow
 // to block the server-rendered overview, so it lives here instead.
-export async function GET(
+async function handleGet(
   _req: Request,
   { params }: { params: Promise<{ feedId: string }> }
 ) {
@@ -33,3 +34,5 @@ export async function GET(
     return errorResponse(err, 'GET /api/feeds/[feedId]/counts')
   }
 }
+
+export const GET = timed('api/feeds/counts', handleGet)

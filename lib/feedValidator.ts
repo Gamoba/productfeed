@@ -1,10 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
+import { timedFetch } from '@/lib/timing'
 import { generatePreview, type FeedInput, type PreviewRow } from '@/lib/feedGenerator'
 
 function adminClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { global: { fetch: timedFetch } }
   )
 }
 

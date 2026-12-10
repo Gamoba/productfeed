@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { timedFetch } from '@/lib/timing'
 import { createShopifyClientForProject } from '@/lib/projectShopify'
 import { fetchFeedUrlProducts } from '@/lib/feedUrlSource'
 import { decryptFeedAuth, type FeedAuthColumns } from '@/lib/feedAuth'
@@ -53,7 +54,8 @@ function shopifyProgress(step: SyncStep): ShopifyFetchProgress {
 function adminClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { global: { fetch: timedFetch } }
   )
 }
 

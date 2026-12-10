@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { timed } from '@/lib/timing'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import MappingClient from '@/app/mapping/MappingClient'
@@ -9,7 +10,7 @@ import { loadCaseWords } from '@/lib/caseWords'
 // so the user sees their existing mappings immediately. The expensive
 // per-feed metafields scan and the market_url settings lookup move to LAG 2,
 // fetched client-side from MappingClient after mount.
-export default async function FeedMappingPage({
+async function FeedMappingPage({
   params,
 }: {
   params: Promise<{ feedId: string }>
@@ -58,3 +59,5 @@ export default async function FeedMappingPage({
     />
   )
 }
+
+export default timed('page feed/mapping', FeedMappingPage)

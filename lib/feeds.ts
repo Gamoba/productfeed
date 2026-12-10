@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { step, timedFetch } from '@/lib/timing'
 import { getAccountRole } from '@/lib/accounts'
 import { lockedAccountIds } from '@/lib/entitlements'
 import { mccReachesAccount, mccReachesFeed } from '@/lib/mccAccess'
@@ -15,7 +16,8 @@ async function accountUsable(db: SupabaseClient, accountId: string, billingExemp
 export function adminDb(): SupabaseClient {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { global: { fetch: timedFetch } }
   )
 }
 
@@ -69,7 +71,11 @@ export type OwnedFeed = FeedRow & { account_id: string }
 //
 // ("Owned" is kept in the name for continuity: since migration 052 a feed is
 // owned by an account, and the user reaches it through membership.)
-export async function getOwnedFeed(
+export function getOwnedFeed(userId: string, feedId: string): Promise<OwnedFeed | null> {
+  return step('getOwnedFeed', () => ownedFeed(userId, feedId))
+}
+
+async function ownedFeed(
   userId: string,
   feedId: string
 ): Promise<OwnedFeed | null> {
@@ -147,7 +153,11 @@ async function viaAgencyProject(db: SupabaseClient, userId: string, projectId: s
 
 // Returns the project if the user is a member of its account, otherwise null.
 // Mirrors getOwnedFeed. Never selects the encrypted token columns.
-export async function getOwnedProject(
+export function getOwnedProject(userId: string, projectId: string): Promise<ProjectRow | null> {
+  return step('getOwnedProject', () => ownedProject(userId, projectId))
+}
+
+async function ownedProject(
   userId: string,
   projectId: string
 ): Promise<ProjectRow | null> {

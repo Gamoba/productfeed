@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { step, timedFetch } from '@/lib/timing'
 
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies()
@@ -9,6 +10,7 @@ export async function createSupabaseServerClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: timedFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll()
@@ -42,7 +44,7 @@ export async function createSupabaseServerClient() {
  * email, metadata), which is all the app reads.
  */
 export async function getSessionUser(supabase: SupabaseClient): Promise<{ data: { user: User | null } }> {
-  const { data, error } = await supabase.auth.getClaims()
+  const { data, error } = await step('auth', supabase.auth.getClaims())
   const c = data?.claims
   if (error || !c?.sub) return { data: { user: null } }
   const user = {

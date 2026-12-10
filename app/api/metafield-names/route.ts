@@ -1,4 +1,5 @@
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
+import { timed } from '@/lib/timing'
 import { getOwnedFeed } from '@/lib/feeds'
 import { getMetafieldNameMap } from '@/lib/metafieldDefinitions'
 
@@ -8,7 +9,7 @@ import { getMetafieldNameMap } from '@/lib/metafieldDefinitions'
 // (cached) definition names and does NOT scan product_metafields — unlike
 // /api/mapping/metafields, which also needs per-key product counts. Best-effort:
 // an empty object on any failure, callers fall back to the raw key.
-export async function GET(req: Request) {
+async function handleGet(req: Request) {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
@@ -24,3 +25,5 @@ export async function GET(req: Request) {
   const nameMap = await getMetafieldNameMap(feedId)
   return Response.json({ names: Object.fromEntries(nameMap) })
 }
+
+export const GET = timed('api/metafield-names', handleGet)

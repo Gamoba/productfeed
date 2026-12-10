@@ -1,9 +1,10 @@
 import { redirect, notFound } from 'next/navigation'
+import { timed } from '@/lib/timing'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, getOwnedFeed } from '@/lib/feeds'
 import { ProductsClient } from '@/app/products/ProductsClient'
 
-export default async function FeedProductsPage({
+async function FeedProductsPage({
   params,
 }: {
   params: Promise<{ feedId: string }>
@@ -46,3 +47,5 @@ export default async function FeedProductsPage({
     />
   )
 }
+
+export default timed('page feed/products', FeedProductsPage)

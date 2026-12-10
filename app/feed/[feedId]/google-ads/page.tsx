@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { timed } from '@/lib/timing'
 import { createSupabaseServerClient, getSessionUser } from '@/lib/supabase-server'
 import { adminDb, canManageShop, getOwnedFeed } from '@/lib/feeds'
 import { getFeedSettings } from '@/lib/feedGoogleAds'
@@ -26,7 +27,7 @@ import { GoogleAdsClient } from './GoogleAdsClient'
 const WINDOWS: Window[] = [7, 14, 30, 90, 180, 365]
 const DEFAULT_WINDOW: Window = 30
 
-export default async function GoogleAdsPage({
+async function GoogleAdsPage({
   params,
   searchParams,
 }: {
@@ -277,3 +278,5 @@ export default async function GoogleAdsPage({
     />
   )
 }
+
+export default timed('page feed/google-ads', GoogleAdsPage)
