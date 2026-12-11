@@ -301,7 +301,7 @@ export async function getVariantPerformance(
 ): Promise<VariantRow[]> {
   const { from, to } = windowRange(days)
 
-  const { data, error } = await db.rpc('google_ads_variant_summary', {
+  const { data, error } = await rpcAll<Record<string, unknown>>(db, 'google_ads_variant_summary', {
     p_feed_id: feedId,
     p_from: from,
     p_to: to,

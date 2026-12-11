@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { rpcAll } from '@/lib/rpcAll'
 import { dbError } from '@/lib/errors'
 import {
   derive,
@@ -165,7 +166,7 @@ export async function getProductCampaigns(
 ): Promise<ProductCampaignRow[]> {
   const { from, to } = range ?? windowRange(days)
 
-  const { data, error } = await db.rpc('google_ads_product_campaigns', {
+  const { data, error } = await rpcAll<Record<string, unknown>>(db, 'google_ads_product_campaigns', {
     p_feed_id: feedId,
     p_from: from,
     p_to: to,

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { rpcAll } from '@/lib/rpcAll'
 import { dbError, AppError } from '@/lib/errors'
 import { buildItemId, type IdPattern } from '@/lib/googleAdsIds'
 import { getFeedSettings, type GoogleAdsFeedSettings } from '@/lib/feedGoogleAds'
@@ -411,8 +412,8 @@ async function buildEntities(
   // Independent reads, all at once: each one waited for the previous before.
   const summary =
     level === 'product'
-      ? db.rpc('google_ads_product_summary', { p_feed_id: feedId, p_from: from, p_to: to, ...actions })
-      : db.rpc('google_ads_variant_summary', { p_feed_id: feedId, p_from: from, p_to: to, p_product_ref: null, ...actions })
+      ? rpcAll<Record<string, unknown>>(db, 'google_ads_product_summary', { p_feed_id: feedId, p_from: from, p_to: to, ...actions })
+      : rpcAll<Record<string, unknown>>(db, 'google_ads_variant_summary', { p_feed_id: feedId, p_from: from, p_to: to, p_product_ref: null, ...actions })
   const [margins, stock, summaryRes, products] = await Promise.all([
     getProductMargins(db, feedId, vatBasis(settings)),
     getStockForFeed(db, feedId),
