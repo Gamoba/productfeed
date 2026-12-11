@@ -13,6 +13,7 @@
 // different rhythm than the catalogue.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { rpcAll } from '@/lib/rpcAll'
 import { createShopifyClientForProject } from '@/lib/projectShopify'
 import { AppError, dbError } from '@/lib/errors'
 
@@ -144,7 +145,7 @@ export async function getProductMargins(
   feedId: string,
   vat: VatBasis = null
 ): Promise<Map<string, ProductMargin>> {
-  const { data, error } = await db.rpc('product_cost_summary', { p_feed_id: feedId })
+  const { data, error } = await rpcAll<Record<string, unknown>>(db, 'product_cost_summary', { p_feed_id: feedId })
   if (error) dbError('getProductMargins', error)
 
   // Netting the SUM is the same as netting each price and summing: division by

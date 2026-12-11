@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { rpcAll } from '@/lib/rpcAll'
 import { dbError } from '@/lib/errors'
 
 export type Window = 7 | 14 | 30 | 90 | 180 | 365
@@ -236,7 +237,7 @@ export async function getProductPerformance(
 ): Promise<{ rows: ProductRow[]; totals: Totals; from: string; to: string }> {
   const { from, to } = range ?? windowRange(days)
 
-  const { data, error } = await db.rpc('google_ads_product_summary', {
+  const { data, error } = await rpcAll<Record<string, unknown>>(db, 'google_ads_product_summary', {
     p_feed_id: feedId,
     p_from: from,
     p_to: to,

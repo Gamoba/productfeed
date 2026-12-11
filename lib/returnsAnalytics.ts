@@ -36,6 +36,7 @@
 // returns" list sorted on noise is worse than no list.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { rpcAll } from '@/lib/rpcAll'
 import { dbError } from '@/lib/errors'
 
 /**
@@ -210,7 +211,7 @@ export async function getReturns(
   const windowFrom = `${q.from}T00:00:00.000Z`
   const windowTo = new Date(new Date(`${q.to}T00:00:00.000Z`).getTime() + 86_400_000).toISOString()
 
-  const { data, error } = await db.rpc('shopify_returns_variant_summary', {
+  const { data, error } = await rpcAll<Record<string, unknown>>(db, 'shopify_returns_variant_summary', {
     p_project_id: projectId,
     p_country: q.country,
     p_cohort_from: cohortFrom.toISOString(),
