@@ -144,11 +144,19 @@ async function GoogleAdsPage({
       getStockForFeed(db, feedId, { feed: { projectId: feed.project_id, lastSyncedAt: feed.last_synced_at ?? null } }),
     ])
 
+  // The lookups below are only read row by row in the browser, so each is cut
+  // down to the products in the table. Margins and stock cover the whole
+  // catalogue (28,727 products in the largest feed against 5,975 with ad data),
+  // and the previous period has products that are not in this one. Anything
+  // counted across the catalogue (marginCoverage) is worked out here first.
+  const inTable = new Set(rows.map((r) => r.productRef).filter((ref): ref is string => !!ref))
+
   const marginByRef: Record<
     string,
     { margin: number | null; asEntered: number | null; coverage: number }
   > = {}
   for (const [ref, m] of margins) {
+    if (!inTable.has(ref)) continue
     marginByRef[ref] = { margin: m.margin, asEntered: m.marginAsEntered, coverage: m.coverage }
   }
   const coverage = marginCoverage(margins)
@@ -165,6 +173,7 @@ async function GoogleAdsPage({
     }
   > = {}
   for (const [ref, s] of stock.byProduct) {
+    if (!inTable.has(ref)) continue
     stockByRef[ref] = {
       quantity: s.quantity,
       coverage: s.stockCoverage,
@@ -180,6 +189,7 @@ async function GoogleAdsPage({
     { returnRate: number | null; refundedInWindow: number; sampleUnits: number }
   > = {}
   for (const [ref, r] of returns.byProduct) {
+    if (!inTable.has(ref)) continue
     returnsByRef[ref] = {
       returnRate: r.returnRate,
       refundedInWindow: r.refundedInWindow,
@@ -237,7 +247,7 @@ async function GoogleAdsPage({
           poas: comparison.totals.poas,
         },
         byProduct: Object.fromEntries(
-          [...comparison.byProduct].map(([ref, p]) => [
+          [...comparison.byProduct].filter(([ref]) => inTable.has(ref)).map(([ref, p]) => [
             ref,
             { cost: p.cost, roasValue: p.roas_value, roas: p.roas, poas: p.poas },
           ])
