@@ -32,6 +32,9 @@ export type FeedRow = {
   channel: string
   created_at: string
   updated_at: string
+  // When the last product sync succeeded (migration 051). getOwnedFeed selects
+  // every column, so it is there; optional for callers that build a FeedRow.
+  last_synced_at?: string | null
 }
 
 // connection_status of a project's Shopify connection.

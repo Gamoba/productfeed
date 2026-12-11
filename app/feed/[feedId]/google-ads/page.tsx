@@ -12,6 +12,7 @@ import {
   getProductPerformance,
   getSyncedRange,
   resolveActions,
+  windowRange,
   type Window,
 } from '@/lib/googleAdsAnalytics'
 import { getProductMargins, marginCoverage, vatBasis } from '@/lib/variantCosts'
@@ -62,13 +63,15 @@ async function GoogleAdsPage({
   const days: Window = WINDOWS.includes(parsed as Window) ? (parsed as Window) : DEFAULT_WINDOW
 
   const db = adminDb()
-  const settings = await getFeedSettings(db, feedId)
+  // Connecting replaces the account's shared Google Ads connection: owners and
+  // admins only (the connect route refuses everyone else).
+  const [settings, canConnect] = await Promise.all([
+    getFeedSettings(db, feedId),
+    canManageShop(user.id, feed.account_id, feedId),
+  ])
   const setupIssues = missingSetup(settings)
 
   const hasConnection = !!settings?.connection_id
-  // Connecting replaces the account's shared Google Ads connection: owners and
-  // admins only (the connect route refuses everyone else).
-  const canConnect = await canManageShop(user.id, feed.account_id, feedId)
   const connected = !!settings?.customer_id
 
   if (!connected) {
@@ -120,15 +123,25 @@ async function GoogleAdsPage({
 
   const vat = vatBasis(settings ?? {})
 
-  const synced = await getSyncedRange(db, feedId)
-
-  const [{ rows, totals, from, to }, availableActions, margins, trend, comparison] =
+  // Everything below is independent, so it is all requested at once (each
+  // round trip to the database counts; the page used to wait for one group
+  // before starting the next). The window's dates depend only on `days`, so
+  // returns needn't wait for the performance query to report them, and the
+  // order archive only needs the feed's shop. Only the comparison waits, for
+  // the synced range.
+  const window = windowRange(days)
+  const [{ rows, totals, from, to }, availableActions, margins, trend, comparison, returns, archive, stock] =
     await Promise.all([
-      getProductPerformance(db, feedId, days, actions),
+      getProductPerformance(db, feedId, days, actions, window),
       getAvailableActions(db, feedId, days),
       getProductMargins(db, feedId, vat),
       getDailyTotals(db, feedId, days, actions),
-      getComparison(db, feedId, days, actions, synced.first),
+      getSyncedRange(db, feedId).then((synced) => getComparison(db, feedId, days, actions, synced.first)),
+      getReturnsForFeed(db, feedId, window),
+      feed.project_id ? getArchiveCoverage(db, feed.project_id) : Promise.resolve(null),
+      // Stock is a property of the catalogue, not of the window being viewed, so it
+      // is read once and does not move when someone switches between 7d and 90d.
+      getStockForFeed(db, feedId, { feed: { projectId: feed.project_id, lastSyncedAt: feed.last_synced_at ?? null } }),
     ])
 
   const marginByRef: Record<
@@ -139,13 +152,6 @@ async function GoogleAdsPage({
     marginByRef[ref] = { margin: m.margin, asEntered: m.marginAsEntered, coverage: m.coverage }
   }
   const coverage = marginCoverage(margins)
-
-  const returns = await getReturnsForFeed(db, feedId, { from, to })
-  const archive = returns.projectId ? await getArchiveCoverage(db, returns.projectId) : null
-
-  // Stock is a property of the catalogue, not of the window being viewed, so it
-  // is read once and does not move when someone switches between 7d and 90d.
-  const stock = await getStockForFeed(db, feedId)
 
   const stockByRef: Record<
     string,

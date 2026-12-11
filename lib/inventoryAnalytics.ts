@@ -184,6 +184,8 @@ export async function getStockForFeed(
   opts: {
     velocityDays?: number
     productRef?: string
+    /** The feed's shop and last sync, when the caller already has them: saves a lookup. */
+    feed?: { projectId: string | null; lastSyncedAt: string | null }
   } = {}
 ): Promise<StockResult> {
   const velocityDays = opts.velocityDays ?? DEFAULT_VELOCITY_DAYS
@@ -206,25 +208,60 @@ export async function getStockForFeed(
     return q.order('shopify_id', { ascending: true }).range(from, to)
   })
 
-  const [{ data: feedRow }, productRows] = await Promise.all([
-    db.from('feeds').select('project_id, last_synced_at').eq('id', feedId).maybeSingle(),
-    productRowsPromise,
-  ])
-
-  const feedInfo = feedRow as { project_id: string | null; last_synced_at: string | null } | null
-  const projectId = feedInfo?.project_id ?? null
+  const feedInfoPromise: Promise<{ projectId: string | null; lastSyncedAt: string | null }> = opts.feed
+    ? Promise.resolve(opts.feed)
+    : Promise.resolve(
+        db.from('feeds').select('project_id, last_synced_at').eq('id', feedId).maybeSingle()
+      ).then(({ data }) => {
+        const row = data as { project_id: string | null; last_synced_at: string | null } | null
+        return { projectId: row?.project_id ?? null, lastSyncedAt: row?.last_synced_at ?? null }
+      })
 
   const to = new Date()
   const from = new Date(to.getTime() - velocityDays * 86_400_000)
   const velocityFrom = from.toISOString().slice(0, 10)
   const velocityTo = to.toISOString().slice(0, 10)
 
+  // ── Velocity, and the shop's locations ───────────────────────────────────
+  // The velocity summary is one row per sold variant across the whole shop —
+  // the same 1000-row cap applies to a set-returning function, so it's paged
+  // too, ordered by its grouping key (product_ref, variant_ref). They need only
+  // the shop, so they start as soon as it's known and run alongside the
+  // product pages instead of after them.
+  const velocityAndLocationsPromise = feedInfoPromise.then(({ projectId }) =>
+    Promise.all([
+      projectId
+        ? fetchAllPages<VelocityRow>('getStockForFeed velocity', (pFrom, pTo) =>
+            db
+              .rpc('shopify_velocity_variant_summary', {
+                p_project_id: projectId,
+                p_country: null,
+                p_from: from.toISOString(),
+                p_to: to.toISOString(),
+              })
+              .order('product_ref', { ascending: true })
+              .order('variant_ref', { ascending: true })
+              .range(pFrom, pTo)
+          )
+        : Promise.resolve([] as VelocityRow[]),
+      projectId
+        ? Promise.resolve(db.from('projects').select('shopify_locations').eq('id', projectId).maybeSingle())
+        : Promise.resolve({ data: null, error: null }),
+    ])
+  )
+
+  const [feedInfo, productRows, [velocityRows, locationResult]] = await Promise.all([
+    feedInfoPromise,
+    productRowsPromise,
+    velocityAndLocationsPromise,
+  ])
+
   // ── Stock state, straight from the synced catalogue ──────────────────────
   const stockByVariant = new Map<string, VariantStock>()
   // When stock was last read: the last successful sync (migration 051). The
   // products' own synced_at only moves when a product changed, so the max over
   // them is just the fallback for a feed with no recorded sync.
-  let syncedAt: string | null = feedInfo?.last_synced_at ?? null
+  let syncedAt: string | null = feedInfo.lastSyncedAt
   const fromFeedRow = syncedAt !== null
 
   for (const row of productRows) {
@@ -238,30 +275,6 @@ export async function getStockForFeed(
       if (stock) stockByVariant.set(stock.variantRef, stock)
     }
   }
-
-  // ── Velocity, and the shop's locations ───────────────────────────────────
-  // The velocity summary is one row per sold variant across the whole shop —
-  // the same 1000-row cap applies to a set-returning function, so it's paged
-  // too, ordered by its grouping key (product_ref, variant_ref).
-  const [velocityRows, locationResult] = await Promise.all([
-    projectId
-      ? fetchAllPages<VelocityRow>('getStockForFeed velocity', (pFrom, pTo) =>
-          db
-            .rpc('shopify_velocity_variant_summary', {
-              p_project_id: projectId,
-              p_country: null,
-              p_from: from.toISOString(),
-              p_to: to.toISOString(),
-            })
-            .order('product_ref', { ascending: true })
-            .order('variant_ref', { ascending: true })
-            .range(pFrom, pTo)
-        )
-      : Promise.resolve([] as VelocityRow[]),
-    projectId
-      ? db.from('projects').select('shopify_locations').eq('id', projectId).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-  ])
 
   const soldByVariant = new Map<string, number>()
   for (const r of velocityRows) {
