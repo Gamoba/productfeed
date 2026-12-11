@@ -226,8 +226,9 @@ type SortKey =
 const describeActions = (list: string[]): string =>
   list.length === 0 ? 'not selected' : list.map((a) => `«${a}»`).join(' + ')
 
-/** Table rows drawn at a time (see `shown`). */
-const TABLE_PAGE = 100
+/** Rows-per-page choices for the product table (see `shown`); Infinity = all. */
+const TABLE_PAGE_SIZES = [100, 250, 500, 1000, Infinity] as const
+const TABLE_PAGE = TABLE_PAGE_SIZES[0]
 
 function compare(a: number | null, b: number | null, dir: 1 | -1): number {
   if (a === null && b === null) return 0
@@ -271,8 +272,10 @@ export function GoogleAdsClient({
   // How many table rows are drawn. Every row's data is here, so sorting and
   // search still cover all products; only drawing them is paged. A feed with
   // thousands of products made a 5+ MB table (most of the page) that nobody
-  // scrolls through. Back to the first page whenever the order or search changes.
-  const [shown, setShown] = useState(TABLE_PAGE)
+  // scrolls through. The user picks the page size; back to the first page
+  // whenever the order or search changes.
+  const [pageSize, setPageSize] = useState<number>(TABLE_PAGE)
+  const [shown, setShown] = useState<number>(TABLE_PAGE)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [variants, setVariants] = useState<Record<string, VariantRow[]>>({})
   const [variantReturns, setVariantReturns] = useState<
@@ -401,7 +404,7 @@ export function GoogleAdsClient({
       !sameSet(activeActions.poas, settings.poasActions))
 
   function setSort(key: SortKey) {
-    setShown(TABLE_PAGE)
+    setShown(pageSize)
     if (key === sortKey) setSortDir((d) => (d === 1 ? -1 : 1))
     else {
       setSortKey(key)
@@ -810,7 +813,7 @@ export function GoogleAdsClient({
                   value={query}
                   onChange={(q) => {
                     setQuery(q)
-                    setShown(TABLE_PAGE)
+                    setShown(pageSize)
                   }}
                   placeholder="Search products…"
                 />
@@ -1081,20 +1084,38 @@ export function GoogleAdsClient({
                 </tbody>
               </table>
             </div>
-            {visible.length > shown && (
+            {visible.length > TABLE_PAGE && (
               <div
                 className="flex items-center justify-center gap-3 flex-wrap"
-                style={{ padding: '14px 18px', borderTop: '1px solid var(--hairline)', fontSize: '12px', color: 'var(--ink-muted)' }}
+                style={{ padding: '14px 18px', borderTop: '1px solid var(--hairline)', fontSize: '12.5px', color: 'var(--ink-muted)' }}
               >
+                <label className="flex items-center gap-2">
+                  Rows
+                  <select
+                    className="ff-select"
+                    style={{ width: 'auto' }}
+                    value={Number.isFinite(pageSize) ? String(pageSize) : 'all'}
+                    onChange={(e) => {
+                      const size = e.target.value === 'all' ? Infinity : Number(e.target.value)
+                      setPageSize(size)
+                      setShown(size)
+                    }}
+                  >
+                    {TABLE_PAGE_SIZES.map((n) => (
+                      <option key={n} value={Number.isFinite(n) ? String(n) : 'all'}>
+                        {Number.isFinite(n) ? formatInt(n) : 'All'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <span>
-                  Showing {formatInt(shown)} of {formatInt(visible.length)}
+                  Showing {formatInt(Math.min(shown, visible.length))} of {formatInt(visible.length)}
                 </span>
-                <button className="wl-btn-secondary" onClick={() => setShown((n) => n + TABLE_PAGE)}>
-                  Show {formatInt(Math.min(TABLE_PAGE, visible.length - shown))} more
-                </button>
-                <button className="wl-btn-secondary" onClick={() => setShown(visible.length)}>
-                  Show all
-                </button>
+                {visible.length > shown && (
+                  <button className="wl-btn-secondary" onClick={() => setShown((n) => n + pageSize)}>
+                    Show {formatInt(Math.min(pageSize, visible.length - shown))} more
+                  </button>
+                )}
               </div>
             )}
             {query.trim() && visible.length === 0 && (
