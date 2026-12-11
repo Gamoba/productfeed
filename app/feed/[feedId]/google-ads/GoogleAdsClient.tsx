@@ -226,6 +226,9 @@ type SortKey =
 const describeActions = (list: string[]): string =>
   list.length === 0 ? 'not selected' : list.map((a) => `«${a}»`).join(' + ')
 
+/** Table rows drawn at a time (see `shown`). */
+const TABLE_PAGE = 100
+
 function compare(a: number | null, b: number | null, dir: 1 | -1): number {
   if (a === null && b === null) return 0
   if (a === null) return 1
@@ -265,6 +268,11 @@ export function GoogleAdsClient({
   const [sortKey, setSortKey] = useState<SortKey>('cost')
   const [sortDir, setSortDir] = useState<1 | -1>(-1)
   const [query, setQuery] = useState('')
+  // How many table rows are drawn. Every row's data is here, so sorting and
+  // search still cover all products; only drawing them is paged. A feed with
+  // thousands of products made a 5+ MB table (most of the page) that nobody
+  // scrolls through. Back to the first page whenever the order or search changes.
+  const [shown, setShown] = useState(TABLE_PAGE)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [variants, setVariants] = useState<Record<string, VariantRow[]>>({})
   const [variantReturns, setVariantReturns] = useState<
@@ -393,6 +401,7 @@ export function GoogleAdsClient({
       !sameSet(activeActions.poas, settings.poasActions))
 
   function setSort(key: SortKey) {
+    setShown(TABLE_PAGE)
     if (key === sortKey) setSortDir((d) => (d === 1 ? -1 : 1))
     else {
       setSortKey(key)
@@ -797,7 +806,14 @@ export function GoogleAdsClient({
                     Compare
                   </label>
                 )}
-                <SearchBox value={query} onChange={setQuery} placeholder="Search products…" />
+                <SearchBox
+                  value={query}
+                  onChange={(q) => {
+                    setQuery(q)
+                    setShown(TABLE_PAGE)
+                  }}
+                  placeholder="Search products…"
+                />
               </div>
             </div>
             <div style={{ overflowX: 'auto' }}>
@@ -908,7 +924,7 @@ export function GoogleAdsClient({
                   </tr>
                 </thead>
                 <tbody>
-                  {visible.map((r, idx) => {
+                  {visible.slice(0, shown).map((r, idx) => {
                     const key = r.productRef ?? `unmatched-${idx}`
                     const isOpen = expanded === r.productRef
                     return (
@@ -1065,6 +1081,22 @@ export function GoogleAdsClient({
                 </tbody>
               </table>
             </div>
+            {visible.length > shown && (
+              <div
+                className="flex items-center justify-center gap-3 flex-wrap"
+                style={{ padding: '14px 18px', borderTop: '1px solid var(--hairline)', fontSize: '12px', color: 'var(--ink-muted)' }}
+              >
+                <span>
+                  Showing {formatInt(shown)} of {formatInt(visible.length)}
+                </span>
+                <button className="wl-btn-secondary" onClick={() => setShown((n) => n + TABLE_PAGE)}>
+                  Show {formatInt(Math.min(TABLE_PAGE, visible.length - shown))} more
+                </button>
+                <button className="wl-btn-secondary" onClick={() => setShown(visible.length)}>
+                  Show all
+                </button>
+              </div>
+            )}
             {query.trim() && visible.length === 0 && (
               <p
                 style={{
